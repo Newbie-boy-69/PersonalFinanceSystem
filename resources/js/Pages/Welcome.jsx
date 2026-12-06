@@ -631,7 +631,7 @@ export default function Welcome({ loginOpen = false }) {
     };
 
     return (
-        <div className="min-h-screen bg-[#f5f8fc] text-slate-900">
+        <div className={`min-h-screen bg-[#f5f8fc] text-slate-900 transition-[padding] duration-500 ${showLogin ? 'lg:pr-[45vw]' : ''}`}>
             <style jsx global>{`
                 @media (prefers-reduced-motion: reduce) {
                     *, *::before, *::after {
@@ -671,22 +671,22 @@ export default function Welcome({ loginOpen = false }) {
                         box-shadow: 0 0 0 1px rgba(15,23,42,0.08), 0 25px 50px -12px rgba(15,23,42,0.25) !important;
                     }
                 }
-                /* Desktop: login panel as grid column */
+                /* Desktop: login panel fixed on the right, visible on every section */
                 @media (min-width: 1024px) {
                     .login-panel-desktop {
-                        position: relative !important;
-                        top: auto !important;
-                        right: auto !important;
-                        bottom: auto !important;
+                        position: fixed !important;
+                        top: 0 !important;
+                        right: 0 !important;
+                        bottom: 0 !important;
                         left: auto !important;
-                        width: auto !important;
-                        height: auto !important;
-                        min-height: 100vh !important;
-                        z-index: auto !important;
-                        border-radius: 1.75rem !important;
-                        border-width: 1px !important;
-                        border-color: rgb(226 232 240 / 0.5) !important;
-                        box-shadow: 0 24px 70px -35px rgba(15,23,42,0.25) !important;
+                        width: 45vw !important;
+                        height: 100vh !important;
+                        min-height: 0 !important;
+                        overflow-y: auto !important;
+                        z-index: 50 !important;
+                        border-radius: 0 !important;
+                        border-left: 1px solid rgb(226 232 240 / 0.8) !important;
+                        box-shadow: -24px 0 70px -35px rgba(15,23,42,0.25) !important;
                     }
                 }
             `}</style>
@@ -694,11 +694,7 @@ export default function Welcome({ loginOpen = false }) {
             {/* Hero Section - True Split Screen Layout */}
             <section className="relative min-h-screen overflow-hidden">
                 {/* Grid container - handles desktop split, mobile stack */}
-                <div className={`grid min-h-screen transition-all duration-600 ease-[${EASE_OUT_EXPO}] ${
-                    showLogin 
-                        ? 'lg:grid-cols-[0.55fr_0.45fr]' 
-                        : 'lg:grid-cols-[1fr]'
-                }`}>
+                <div className="grid min-h-screen lg:grid-cols-[1fr]">
                     {/* Left Side - Brand & Content (always visible, first grid column) */}
                     <div ref={heroRef} className="relative flex flex-col justify-center px-6 py-8 sm:px-10 lg:px-16 xl:px-20 bg-[#f5f8fc] overflow-hidden lg:col-span-1 min-h-screen">
                         {/* Decorative background blobs */}
@@ -754,23 +750,23 @@ export default function Welcome({ loginOpen = false }) {
                                 <span className="flex items-center gap-2"><CheckIcon className="h-4 w-4 text-emerald-600" /> Follow savings goals</span>
                             </RevealOnScroll>
 
-                            {/* Get Started Button / CTA */}
+                            {/* Get Started Button / CTA - floating on the left */}
                             {!showLogin && (
-                                <RevealOnScroll delay={0.85} y={20} duration={0.7} reduced={reduced} className="mt-8">
+                                <div className="fixed left-6 bottom-6 z-40">
                                     <MagneticButton onClick={handleGetStarted} primary={true} reduced={reduced}>
                                         Get Started <ArrowRightIcon className="h-5 w-5" />
                                     </MagneticButton>
-                                </RevealOnScroll>
+                                </div>
                             )}
 
                             {/* Back to Welcome button when login is shown */}
-                            {showLogin && (
-                                <RevealOnScroll delay={0.1} y={20} duration={0.5} reduced={reduced} className="mt-8">
-                                    <MagneticButton onClick={handleBackToWelcome} primary={false} reduced={reduced}>
-                                        <ArrowRightIcon className="h-5 w-5 -rotate-180" /> Back
-                                    </MagneticButton>
-                                </RevealOnScroll>
-                            )}
+                        {showLogin && (
+                            <div className="fixed left-6 bottom-6 z-[60]">
+                                <MagneticButton onClick={handleBackToWelcome} primary={false} reduced={reduced}>
+                                    <ArrowRightIcon className="h-5 w-5 -rotate-180" /> Back
+                                </MagneticButton>
+                            </div>
+                        )}
                         </div>
                     </div>
 
@@ -778,11 +774,11 @@ export default function Welcome({ loginOpen = false }) {
                     <div
                         ref={loginPanelRef}
                         className={`relative flex min-h-screen items-center justify-center px-6 py-10 sm:px-8 lg:px-10 bg-white lg:col-span-1 transition-all duration-600 ease-[${EASE_OUT_EXPO}] login-panel-mobile login-panel-desktop ${
-                            showLogin 
-                                ? 'opacity-100 translate-x-0 pointer-events-auto' 
+                            showLogin
+                                ? 'opacity-100 translate-x-0 pointer-events-auto'
                                 : 'opacity-0 translate-x-full pointer-events-none'
                         } ${loginAnimating ? 'login-panel-enter' : ''}`}
-                        style={{ 
+                        style={{
                             transform: showLogin ? 'translateX(0)' : 'translateX(100%)',
                             opacity: showLogin ? 1 : 0,
                         }}
