@@ -958,21 +958,15 @@ export default function Welcome({ loginOpen = false }) {
                     </div>
                 </div>
             </section>
-
             {/* Stage 3: Overview */}
             <div data-landing-stage className="h-screen min-h-screen overflow-x-hidden overflow-y-auto">
             <section className="relative py-16 lg:py-24 px-6 sm:px-10" aria-label="Personal finance features">
                 <div className="max-w-2xl mx-auto">
                     <div aria-hidden="true" className="absolute inset-0 -m-10 rounded-[2.5rem] bg-gradient-to-br from-emerald-200/60 to-sky-200/60 blur-2xl" />
                     <RevealOnScroll delay={0.1} y={15} duration={0.6} reduced={reduced} className="relative rounded-[2rem] border border-white bg-white p-6 lg:p-8 shadow-[0_30px_90px_-35px_rgba(15,23,42,0.28)] z-10">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-5 mb-6">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Your financial overview</p>
-                                <p className="mt-1 text-lg font-bold text-[#10243a]">Stay informed. Plan ahead.</p>
-                            </div>
-                            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
-                                <ArrowRightIcon className="h-5 w-5" />
-                            </div>
+                        <div className="border-b border-slate-100 pb-5 mb-6">
+                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Your financial overview</p>
+                            <p className="mt-1 text-lg font-bold text-[#10243a]">Stay informed. Plan ahead.</p>
                         </div>
                         <StaggeredReveal stagger={0.08} delay={0.2} y={25} duration={0.7} reduced={reduced} className="grid grid-cols-1 sm:grid-cols-2 gap-4" containerTag="div">
                             <FeatureCard
@@ -1015,7 +1009,6 @@ export default function Welcome({ loginOpen = false }) {
                     </RevealOnScroll>
                 </div>
             </section>
-
             {/* Footer */}
             <footer className="border-t border-slate-200/80 px-6 py-5 text-center text-xs text-slate-400">
                 © {new Date().getFullYear()} Personal Finance Management System
