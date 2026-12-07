@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useForm, Link, usePage } from '@inertiajs/react';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 
 Chart.register(...registerables);
@@ -40,6 +40,7 @@ function EyeSlashIcon({ className = "h-5 w-5" }) {
 
 const EASE_OUT_EXPO = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const EASE_OUT_CUBIC = 'cubic-bezier(0.33, 1, 0.68, 1)';
+const EASE_STAGE_TEXT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 function useReducedMotion() {
     const [reduced, setReduced] = useState(false);
@@ -53,81 +54,56 @@ function useReducedMotion() {
     return reduced;
 }
 
-function useIntersectionObserver(options = {}) {
-    const [isVisible, setIsVisible] = useState(false);
-    const elementRef = useRef(null);
-
-    const setRef = useCallback((node) => {
-        elementRef.current = node;
-    }, []);
+function RevealOnScroll({ children, active = true, direction = 1, delay = 0, y = 14, duration = 1, reduced, className = '', style, tag = 'div', ariaLabel }) {
+    const [hasEntered, setHasEntered] = useState(false);
 
     useEffect(() => {
-        const element = elementRef.current;
-        if (!element) return;
+        if (!active) {
+            setHasEntered(false);
+            return undefined;
+        }
 
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    setIsVisible(true);
-                    observer.unobserve(element);
-                }
-            });
-        }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px', ...options });
+        const frame = requestAnimationFrame(() => setHasEntered(true));
+        return () => cancelAnimationFrame(frame);
+    }, [active]);
 
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, [options]);
-
-    return [setRef, isVisible];
-}
-
-function RevealOnScroll({ children, delay = 0, y = 30, duration = 0.8, reduced, className = '', style, tag = 'div' }) {
-    const [isVisible, setIsVisible] = useState(false);
-    const elementRef = useRef(null);
-
-    useEffect(() => {
-        const element = elementRef.current;
-        if (!element) return;
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    setIsVisible(true);
-                    observer.unobserve(element);
-                }
-            });
-        }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
-
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, []);
-
-    const computedStyle = reduced ? {} : {
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? 'translateY(0)' : `translateY(${y}px)`,
-        transition: `opacity ${duration}s ${EASE_OUT_EXPO} ${delay}s, transform ${duration}s ${EASE_OUT_EXPO} ${delay}s`,
+    const visible = active && hasEntered;
+    const hiddenOffset = active
+        ? (direction > 0 ? y : -y)
+        : (direction > 0 ? -y : y);
+    const textFilter = active
+        ? (visible ? 'brightness(1) drop-shadow(0 0 0 rgba(255,255,255,0))' : 'brightness(1.12) drop-shadow(0 0 4px rgba(255,255,255,0.38))')
+        : 'brightness(0.92) drop-shadow(0 0 2px rgba(255,255,255,0.28))';
+    const computedStyle = reduced ? style : {
+        opacity: visible ? 1 : 0,
+        transform: visible ? 'translate3d(0, 0, 0)' : `translate3d(0, ${hiddenOffset}px, 0)`,
+        filter: textFilter,
+        position: className.split(/\s+/).includes('fixed') ? 'fixed' : 'relative',
+        isolation: 'isolate',
+        transition: active && !hasEntered ? 'none' : `opacity ${duration}s ${EASE_STAGE_TEXT} ${visible ? `${delay}s` : '0s'}, transform ${duration}s ${EASE_STAGE_TEXT} ${visible ? `${delay}s` : '0s'}, filter ${duration}s ${EASE_STAGE_TEXT} ${visible ? `${delay}s` : '0s'}`,
         ...style,
     };
 
     const Tag = tag;
-    return <Tag ref={elementRef} style={computedStyle} className={className}>{children}</Tag>;
-}
-
-function StaggeredReveal({ children, delay = 0, stagger = 0.08, y = 30, duration = 0.7, reduced, className = '', containerTag = 'div' }) {
-    const [ref, isVisible] = useIntersectionObserver({ threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
-    const childArray = React.Children.toArray(children);
-
-    const items = childArray.map((child, i) => {
-        const itemStyle = reduced ? {} : {
-            opacity: isVisible ? 1 : 0,
-            transform: isVisible ? 'translateY(0)' : `translateY(${y}px)`,
-            transition: `opacity ${duration}s ${EASE_OUT_EXPO} ${delay + i * stagger}s, transform ${duration}s ${EASE_OUT_EXPO} ${delay + i * stagger}s`,
-        };
-        return React.cloneElement(child, { style: { ...child.props.style, ...itemStyle }, key: child.key || i });
-    });
-
-    const Container = containerTag;
-    return <Container ref={ref} className={className}>{items}</Container>;
+    return (
+        <Tag
+            style={computedStyle}
+            className={className}
+            aria-label={ariaLabel}
+            data-stage-text-motion={reduced ? undefined : active ? 'enter' : 'exit'}
+            data-stage-text-direction={reduced ? undefined : direction > 0 ? 'forward' : 'reverse'}
+        >
+            {children}
+            {!reduced && (
+                <span
+                    key={`${active ? 'enter' : 'exit'}-${direction > 0 ? 'forward' : 'reverse'}`}
+                    className="stage-text-sheen"
+                    aria-hidden="true"
+                    style={{ '--stage-text-delay': `${active ? delay : 0}s` }}
+                />
+            )}
+        </Tag>
+    );
 }
 
 function MagneticButton({ children, href, className = '', primary = true, reduced, onClick, type = 'button', disabled }) {
@@ -342,7 +318,7 @@ function SampleMetricIcon({ type }) {
     );
 }
 
-function SampleSummaryCard({ label, value, icon, tone }) {
+function SampleSummaryCard({ label, value, icon, tone, active, direction, delay, reduced }) {
     const tones = {
         blue: 'bg-blue-50 text-blue-600',
         purple: 'bg-violet-50 text-violet-600',
@@ -355,9 +331,9 @@ function SampleSummaryCard({ label, value, icon, tone }) {
                 <SampleMetricIcon type={icon} />
             </div>
             <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-500">{label}</p>
-                <p className="mt-1 whitespace-nowrap text-xl font-bold tracking-tight text-[#10243a] tabular-nums sm:text-[1.7rem]">{formatSampleCurrency(value)}</p>
-                <p className="mt-1 hidden text-xs text-slate-400 sm:block">July – December sample</p>
+                <RevealOnScroll tag="p" active={active} direction={direction} delay={delay} y={10} duration={1} reduced={reduced} className="text-sm font-medium text-slate-500">{label}</RevealOnScroll>
+                <RevealOnScroll tag="p" active={active} direction={direction} delay={delay + 0.15} y={10} duration={1} reduced={reduced} className="mt-1 whitespace-nowrap text-xl font-bold tracking-tight text-[#10243a] tabular-nums sm:text-[1.7rem]">{formatSampleCurrency(value)}</RevealOnScroll>
+                <RevealOnScroll tag="p" active={active} direction={direction} delay={delay + 0.3} y={10} duration={1} reduced={reduced} className="mt-1 hidden text-xs text-slate-400 sm:block">July – December sample</RevealOnScroll>
             </div>
         </article>
     );
@@ -444,7 +420,7 @@ function FeatureIllustration({ type }) {
     );
 }
 
-function FeatureCard({ type, title, description, index, reduced }) {
+function FeatureCard({ type, title, description, delay, active, direction, reduced }) {
     const accents = {
         income: 'bg-emerald-50/90',
         expenses: 'bg-rose-50/90',
@@ -453,21 +429,15 @@ function FeatureCard({ type, title, description, index, reduced }) {
     };
 
     return (
-        <RevealOnScroll
-            delay={0.15 + index * 0.06}
-            y={reduced ? 0 : 18}
-            duration={0.55}
-            reduced={reduced}
-            className={`group flex min-h-[112px] items-center gap-3 rounded-2xl border border-slate-100 p-3 shadow-[0_10px_30px_-22px_rgba(15,36,58,0.3)] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:min-h-[132px] sm:gap-4 sm:p-4 lg:min-h-[166px] lg:gap-4 lg:p-4 ${accents[type]}`}
-        >
+        <article className={`group flex min-h-[112px] items-center gap-3 rounded-2xl border border-slate-100 p-3 shadow-[0_10px_30px_-22px_rgba(15,36,58,0.3)] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:min-h-[132px] sm:gap-4 sm:p-4 lg:min-h-[166px] lg:gap-4 lg:p-4 ${accents[type]}`}>
             <div className="grid h-[88px] w-[88px] shrink-0 place-items-center rounded-xl bg-white/70 shadow-sm sm:h-[104px] sm:w-[112px] lg:h-[126px] lg:w-[136px]">
                 <FeatureIllustration type={type} />
             </div>
             <div className="min-w-0">
-                <h3 className="text-sm font-bold text-[#10243a] sm:text-base lg:text-lg">{title}</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm sm:leading-5">{description}</p>
+                <RevealOnScroll tag="h3" active={active} direction={direction} delay={delay} y={10} duration={1} reduced={reduced} className="text-sm font-bold text-[#10243a] sm:text-base lg:text-lg">{title}</RevealOnScroll>
+                <RevealOnScroll tag="p" active={active} direction={direction} delay={delay + 0.15} y={10} duration={1} reduced={reduced} className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm sm:leading-5">{description}</RevealOnScroll>
             </div>
-        </RevealOnScroll>
+        </article>
     );
 }
 
@@ -576,13 +546,24 @@ export default function Welcome({ loginOpen = false }) {
     const reduced = useReducedMotion();
     const [showLogin, setShowLogin] = useState(loginOpen);
     const showLoginRef = useRef(showLogin);
-    const [mounted, setMounted] = useState(false);
+    const reducedMotionRef = useRef(reduced);
+    const [stageTransition, setStageTransition] = useState({ active: 0, from: null, direction: 1, phase: 'steady' });
     showLoginRef.current = showLogin;
+    reducedMotionRef.current = reduced;
 
-    useEffect(() => {
-        const id = requestAnimationFrame(() => setMounted(true));
-        return () => cancelAnimationFrame(id);
-    }, []);
+    const getStageTransitionState = (index) => {
+        const { active, from, direction, phase } = stageTransition;
+        if (phase === 'prepare') {
+            if (index === from) return 'active';
+            if (index === active) return direction > 0 ? 'enter-below' : 'enter-above';
+        }
+        if (phase === 'animate') {
+            if (index === from) return direction > 0 ? 'leave-up' : 'leave-down';
+            if (index === active) return 'active';
+        }
+        if (index === active) return 'active';
+        return index > active ? 'hidden-below' : 'hidden-above';
+    };
 
     const headlineWords = [
         { text: 'Your ', color: '#10243a' },
@@ -625,16 +606,10 @@ export default function Welcome({ loginOpen = false }) {
         const stages = Array.from(document.querySelectorAll('[data-landing-stage]'));
         if (stages.length !== 3) return undefined;
 
-        const closestStageIndex = () => stages.reduce((closestIndex, stage, index) => {
-            const closestDistance = Math.abs(stages[closestIndex].offsetTop - window.scrollY);
-            const distance = Math.abs(stage.offsetTop - window.scrollY);
-            return distance < closestDistance ? index : closestIndex;
-        }, 0);
-
-        let activeStage = closestStageIndex();
-        let targetStage = activeStage;
+        let activeStage = stageTransition.active;
         let isNavigating = false;
         let animationFrame = null;
+        let transitionEndHandler = null;
         let wheelIdleTimer = null;
         let wheelDelta = 0;
         let wheelGestureConsumed = false;
@@ -660,35 +635,33 @@ export default function Welcome({ loginOpen = false }) {
             const nextStage = Math.max(0, Math.min(stages.length - 1, activeStage + direction));
             if (nextStage === activeStage) return;
 
+            const previousStage = activeStage;
             activeStage = nextStage;
-            targetStage = nextStage;
             isNavigating = true;
-            const targetElement = stages[targetStage];
-            window.scrollTo({
-                top: targetElement.offsetTop,
-                behavior: reduced ? 'auto' : 'smooth',
-            });
+            const transition = { active: nextStage, from: previousStage, direction, phase: 'prepare' };
 
-            let settledFrames = 0;
-            const finishWhenSettled = () => {
-                if (!isNavigating) return;
-                const currentTarget = targetElement.offsetTop;
-                if (Math.abs(window.scrollY - currentTarget) < 1) {
-                    settledFrames += 1;
-                } else {
-                    settledFrames = 0;
-                }
+            if (reducedMotionRef.current) {
+                setStageTransition({ ...transition, phase: 'steady' });
+                isNavigating = false;
+                return;
+            }
 
-                if (settledFrames >= 2) {
-                    isNavigating = false;
-                    animationFrame = null;
-                    return;
-                }
-
-                animationFrame = requestAnimationFrame(finishWhenSettled);
+            transitionEndHandler = (event) => {
+                if (event.target !== stages[previousStage] || event.propertyName !== 'transform' || !isNavigating) return;
+                stages[previousStage].removeEventListener('transitionend', transitionEndHandler);
+                transitionEndHandler = null;
+                isNavigating = false;
+                setStageTransition({ ...transition, phase: 'steady' });
             };
+            stages[previousStage].addEventListener('transitionend', transitionEndHandler);
+            setStageTransition(transition);
 
-            animationFrame = requestAnimationFrame(finishWhenSettled);
+            animationFrame = requestAnimationFrame(() => {
+                animationFrame = requestAnimationFrame(() => {
+                    animationFrame = null;
+                    setStageTransition({ ...transition, phase: 'animate' });
+                });
+            });
         };
 
         const handleWheel = (event) => {
@@ -756,7 +729,7 @@ export default function Welcome({ loginOpen = false }) {
             if (canScrollInsideStage(currentStageElement, direction)) {
                 currentStageElement.scrollBy({
                     top: direction * Math.max(80, Math.round(window.innerHeight * 0.8)),
-                    behavior: reduced ? 'auto' : 'smooth',
+                    behavior: reducedMotionRef.current ? 'auto' : 'smooth',
                 });
                 return;
             }
@@ -816,7 +789,7 @@ export default function Welcome({ loginOpen = false }) {
             if (canScrollInsideStage(gesture.stage, direction)) {
                 gesture.stage.scrollBy({
                     top: direction * Math.max(80, Math.round(window.innerHeight * 0.8)),
-                    behavior: reduced ? 'auto' : 'smooth',
+                    behavior: reducedMotionRef.current ? 'auto' : 'smooth',
                 });
                 return;
             }
@@ -844,8 +817,11 @@ export default function Welcome({ loginOpen = false }) {
             window.removeEventListener('touchcancel', handleTouchCancel);
             window.clearTimeout(wheelIdleTimer);
             if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+            if (transitionEndHandler) {
+                stages.forEach((stage) => stage.removeEventListener('transitionend', transitionEndHandler));
+            }
         };
-    }, [reduced]);
+    }, []);
 
     return (
         <div className="min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900">
@@ -862,7 +838,115 @@ export default function Welcome({ loginOpen = false }) {
                     background: transparent;
                 }
                 [data-landing-stage] {
+                    position: fixed;
+                    inset: 0;
+                    width: 100%;
+                    height: 100vh;
+                    height: 100dvh;
+                    min-height: 100vh;
+                    z-index: 0;
+                    transform: translate3d(0, 0, 0) scale(1);
+                    opacity: 1;
+                    visibility: visible;
+                    will-change: transform, opacity;
+                    transition: transform 1350ms cubic-bezier(0.22, 1, 0.36, 1), opacity 1350ms cubic-bezier(0.22, 1, 0.36, 1);
                     touch-action: pan-y;
+                }
+                [data-landing-stage][data-stage-state="active"] {
+                    z-index: 2;
+                    transform: translate3d(0, 0, 0) scale(1);
+                    opacity: 1;
+                    visibility: visible;
+                    pointer-events: auto;
+                }
+                [data-landing-stage][data-stage-state="enter-below"],
+                [data-landing-stage][data-stage-state="hidden-below"] {
+                    transform: translate3d(0, 9vh, 0) scale(0.985);
+                    opacity: 0;
+                }
+                [data-landing-stage][data-stage-state="enter-above"],
+                [data-landing-stage][data-stage-state="hidden-above"] {
+                    transform: translate3d(0, -9vh, 0) scale(0.985);
+                    opacity: 0;
+                }
+                [data-landing-stage][data-stage-state^="enter-"] {
+                    z-index: 3;
+                    visibility: visible;
+                    pointer-events: none;
+                }
+                [data-landing-stage][data-stage-state^="leave-"] {
+                    z-index: 1;
+                    opacity: 0;
+                    visibility: visible;
+                    pointer-events: none;
+                }
+                [data-landing-stage][data-stage-state="leave-up"] {
+                    transform: translate3d(0, -9vh, 0) scale(0.985);
+                }
+                [data-landing-stage][data-stage-state="leave-down"] {
+                    transform: translate3d(0, 9vh, 0) scale(0.985);
+                }
+                [data-landing-stage][data-stage-state^="hidden-"] {
+                    z-index: 0;
+                    visibility: hidden;
+                    pointer-events: none;
+                }
+                .stage-text-sheen {
+                    position: absolute;
+                    inset: 0;
+                    z-index: 1;
+                    display: block;
+                    pointer-events: none;
+                    opacity: 0;
+                    background-image: linear-gradient(108deg, transparent 36%, rgba(255,255,255,0.04) 43%, rgba(255,255,255,0.52) 50%, rgba(255,255,255,0.08) 57%, transparent 65%);
+                    background-size: 240% 100%;
+                    background-repeat: no-repeat;
+                    mix-blend-mode: screen;
+                    animation-duration: 1s;
+                    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+                    animation-delay: var(--stage-text-delay, 0s);
+                    animation-fill-mode: both;
+                }
+                .stage-following-cta {
+                    right: 0;
+                    bottom: calc(env(safe-area-inset-bottom) + 2.25rem);
+                    left: 0;
+                    display: flex;
+                    justify-content: center;
+                }
+                .stage-following-cta.stage-three-cta {
+                    bottom: calc(env(safe-area-inset-bottom) + 5rem);
+                }
+                @media (min-width: 1024px) {
+                    .stage-following-cta,
+                    .stage-following-cta.stage-three-cta {
+                        right: auto;
+                        bottom: 1.5rem;
+                        left: 1.5rem;
+                        display: block;
+                    }
+                }
+                [data-stage-text-motion="enter"][data-stage-text-direction="forward"] .stage-text-sheen,
+                [data-stage-text-motion="exit"][data-stage-text-direction="forward"] .stage-text-sheen {
+                    animation-name: stageTextSheenForward;
+                }
+                [data-stage-text-motion="enter"][data-stage-text-direction="reverse"] .stage-text-sheen,
+                [data-stage-text-motion="exit"][data-stage-text-direction="reverse"] .stage-text-sheen {
+                    animation-name: stageTextSheenReverse;
+                }
+                @keyframes stageTextSheenForward {
+                    0% { background-position: -130% 0; opacity: 0; }
+                    30% { opacity: 0.12; }
+                    50% { opacity: 0.34; }
+                    70% { opacity: 0.12; }
+                    100% { background-position: 130% 0; opacity: 0; }
+                }
+                @keyframes stageTextSheenReverse {
+                    0% { background-position: 130% 0; opacity: 0; }
+                    30% { opacity: 0.12; }
+                    50% { opacity: 0.34; }
+                    70% { opacity: 0.12; }
+                    100% { background-position: -130% 0; opacity: 0; }
                 }
                 @media (prefers-reduced-motion: reduce) {
                     *, *::before, *::after {
@@ -914,7 +998,7 @@ export default function Welcome({ loginOpen = false }) {
             `}</style>
 
             {/* Hero Section */}
-            <section data-landing-stage className="relative h-screen min-h-screen overflow-x-hidden overflow-y-auto">
+            <section data-landing-stage data-stage-state={getStageTransitionState(0)} className="relative h-screen min-h-screen overflow-x-hidden overflow-y-auto">
                 <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#f5f8fc] px-6 py-6 sm:px-10 lg:px-16 xl:px-20">
                     {/* Decorative background blobs */}
                     <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-emerald-200/40 blur-3xl" />
@@ -923,7 +1007,7 @@ export default function Welcome({ loginOpen = false }) {
                     <div className="relative mx-auto flex w-full max-w-3xl flex-col items-center text-center">
                         <div className="relative flex w-full flex-col items-center">
                             {/* Logo & Branding */}
-                            <RevealOnScroll delay={0.1} y={20} duration={0.7} reduced={reduced}>
+                            <RevealOnScroll active={stageTransition.active === 0} direction={stageTransition.direction} delay={0.15} y={14} duration={1} reduced={reduced}>
                                 <div className="flex items-center justify-center gap-4">
                                     <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#10243a] text-2xl font-black text-emerald-300 shadow-lg">₱</div>
                                     <div>
@@ -934,14 +1018,13 @@ export default function Welcome({ loginOpen = false }) {
                             </RevealOnScroll>
 
                             {/* Badge */}
-                            <RevealOnScroll delay={0.2} y={15} duration={0.6} reduced={reduced} className="mt-8 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                            <RevealOnScroll active={stageTransition.active === 0} direction={stageTransition.direction} delay={0.35} y={12} duration={1} reduced={reduced} className="mt-8 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                                 <span className="h-2 w-2 rounded-full bg-emerald-500" /> Track · Plan · Save
                             </RevealOnScroll>
 
                             {/* Headline */}
-                            <h1 className="mt-5 w-full text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight">
+                            <RevealOnScroll tag="h1" active={stageTransition.active === 0} direction={stageTransition.direction} delay={0.55} y={14} duration={1} reduced={reduced} className="mt-5 w-full text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight">
                                 {headlineWords.map((word, i) => {
-                                    const on = reduced || mounted;
                                     return (
                                         <span
                                             key={i}
@@ -949,130 +1032,139 @@ export default function Welcome({ loginOpen = false }) {
                                                 color: word.color,
                                                 display: 'inline-block',
                                                 whiteSpace: 'pre',
-                                                opacity: on ? 1 : 0,
-                                                filter: on ? 'none' : 'blur(12px)',
-                                                transform: on ? 'none' : 'translateY(2rem)',
-                                                transition: reduced ? 'none' : `opacity 0.6s ${EASE_OUT_EXPO} ${0.25 + i * 0.07}s, filter 0.6s ${EASE_OUT_EXPO} ${0.25 + i * 0.07}s, transform 0.6s ${EASE_OUT_EXPO} ${0.25 + i * 0.07}s`,
                                             }}
                                         >
                                             {word.text}
                                         </span>
                                     );
                                 })}
-                            </h1>
+                            </RevealOnScroll>
 
                             {/* Description - Paragraph 1 */}
-                            <RevealOnScroll delay={0.55} y={20} duration={0.7} reduced={reduced} className="mt-6 w-full max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
+                            <RevealOnScroll active={stageTransition.active === 0} direction={stageTransition.direction} delay={0.75} y={12} duration={1} reduced={reduced} className="mt-6 w-full max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
                                 Welcome to your Personal Finance Management System. Keep your income and expenses organized, monitor your spending, and stay focused on your savings goals—all in one simple place.
                             </RevealOnScroll>
 
                             {/* Description - Paragraph 2 */}
-                            <RevealOnScroll delay={0.65} y={20} duration={0.7} reduced={reduced} className="mt-3 w-full max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
+                            <RevealOnScroll active={stageTransition.active === 0} direction={stageTransition.direction} delay={0.95} y={12} duration={1} reduced={reduced} className="mt-3 w-full max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
                                 Whether you are planning your monthly budget or checking where your money goes, this system helps you understand your finances and make more confident everyday decisions.
                             </RevealOnScroll>
 
                             {/* Feature chips */}
-                            <RevealOnScroll delay={0.75} y={15} duration={0.6} reduced={reduced} className="mt-8 flex w-full flex-wrap justify-center gap-3 text-xs font-semibold text-slate-700">
+                            <RevealOnScroll active={stageTransition.active === 0} direction={stageTransition.direction} delay={1.15} y={10} duration={1} reduced={reduced} className="mt-8 flex w-full flex-wrap justify-center gap-3 text-xs font-semibold text-slate-700">
                                 <span className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 shadow-sm"><CheckIcon className="h-4 w-4 text-emerald-600" /> Track income and expenses</span>
                                 <span className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 shadow-sm"><CheckIcon className="h-4 w-4 text-emerald-600" /> Plan your budget</span>
                                 <span className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 shadow-sm"><CheckIcon className="h-4 w-4 text-emerald-600" /> Follow savings goals</span>
                             </RevealOnScroll>
+                            {!showLogin && (
+                                <RevealOnScroll key={stageTransition.active} active={stageTransition.active === 0} direction={stageTransition.direction} delay={1.5} y={10} duration={1} reduced={reduced} className="mt-6 flex justify-center">
+                                    <MagneticButton onClick={handleGetStarted} primary={true} reduced={reduced}>
+                                        Get Started <ArrowRightIcon className="h-5 w-5" />
+                                    </MagneticButton>
+                                </RevealOnScroll>
+                            )}
 </div>
                     </div>
                 </div>
             </section>
 
             {/* Stage 2: Sample data */}
-            <section data-landing-stage className="relative flex h-screen min-h-screen items-start overflow-x-hidden overflow-y-auto px-4 pt-6 pb-24 sm:items-center sm:px-8 sm:py-16 lg:px-10 lg:py-8" aria-label="Sample data">
+            <section data-landing-stage data-stage-state={getStageTransitionState(1)} className="relative flex h-screen min-h-screen items-start overflow-x-hidden overflow-y-auto px-4 pt-6 pb-24 sm:items-center sm:px-8 sm:py-16 lg:px-10 lg:py-8" aria-label="Sample data">
                 <div className="mx-auto w-full max-w-6xl">
-                    <RevealOnScroll delay={0.1} y={15} duration={0.6} reduced={reduced} className="mb-6 text-center sm:mb-10 lg:mb-8">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Sample data</p>
-                        <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#10243a] sm:text-4xl">See Your Money in Action</h2>
-                        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
+                    <div className="mb-6 text-center sm:mb-10 lg:mb-8">
+                        <RevealOnScroll tag="p" active={stageTransition.active === 1} direction={stageTransition.direction} delay={0.15} y={12} duration={1} reduced={reduced} className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Sample data</RevealOnScroll>
+                        <RevealOnScroll tag="h2" active={stageTransition.active === 1} direction={stageTransition.direction} delay={0.35} y={14} duration={1} reduced={reduced} className="mt-2 text-3xl font-bold tracking-tight text-[#10243a] sm:text-4xl">See Your Money in Action</RevealOnScroll>
+                        <RevealOnScroll tag="p" active={stageTransition.active === 1} direction={stageTransition.direction} delay={0.55} y={12} duration={1} reduced={reduced} className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
                             Get a clear view of your income and expenses with beautiful charts and helpful insights.
-                        </p>
-                    </RevealOnScroll>
+                        </RevealOnScroll>
+                    </div>
 
                     <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(250px,0.9fr)] lg:gap-6">
                         <article className="min-w-0 rounded-3xl border border-slate-100 bg-white p-4 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.28)] sm:p-6 lg:p-7">
                             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-                                <h3 className="text-lg font-bold text-[#10243a] sm:text-xl">Monthly Overview</h3>
-                                <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 sm:gap-5 sm:text-sm" aria-label="Chart legend">
+                                <RevealOnScroll tag="h3" active={stageTransition.active === 1} direction={stageTransition.direction} delay={0.75} y={10} duration={1} reduced={reduced} className="text-lg font-bold text-[#10243a] sm:text-xl">Monthly Overview</RevealOnScroll>
+                                <RevealOnScroll active={stageTransition.active === 1} direction={stageTransition.direction} delay={0.95} y={10} duration={1} reduced={reduced} className="flex items-center gap-4 text-xs font-semibold text-slate-600 sm:gap-5 sm:text-sm" ariaLabel="Chart legend">
                                     <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-blue-500" />Income</span>
                                     <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-violet-500" />Expenses</span>
-                                </div>
+                                </RevealOnScroll>
                             </div>
                             <div className="relative h-[180px] min-w-0 w-full sm:h-[300px] lg:h-[290px]">
                                 <SampleIncomeExpenseChart reduced={reduced} />
                             </div>
-                            <p className="mt-3 hidden text-center text-xs text-slate-400 sm:block">Sample monthly totals in Philippine pesos</p>
+                            <RevealOnScroll tag="p" active={stageTransition.active === 1} direction={stageTransition.direction} delay={1.1} y={10} duration={1} reduced={reduced} className="mt-3 hidden text-center text-xs text-slate-400 sm:block">Sample monthly totals in Philippine pesos</RevealOnScroll>
                         </article>
 
                         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 lg:gap-4">
-                            <SampleSummaryCard label="Total Income" value={SAMPLE_TOTAL_INCOME} icon="income" tone="blue" />
-                            <SampleSummaryCard label="Total Expenses" value={SAMPLE_TOTAL_EXPENSES} icon="expenses" tone="purple" />
-                            <SampleSummaryCard label="Remaining" value={SAMPLE_REMAINING} icon="remaining" tone="emerald" />
+                            <SampleSummaryCard label="Total Income" value={SAMPLE_TOTAL_INCOME} icon="income" tone="blue" active={stageTransition.active === 1} direction={stageTransition.direction} delay={0.75} reduced={reduced} />
+                            <SampleSummaryCard label="Total Expenses" value={SAMPLE_TOTAL_EXPENSES} icon="expenses" tone="purple" active={stageTransition.active === 1} direction={stageTransition.direction} delay={0.95} reduced={reduced} />
+                            <SampleSummaryCard label="Remaining" value={SAMPLE_REMAINING} icon="remaining" tone="emerald" active={stageTransition.active === 1} direction={stageTransition.direction} delay={1.15} reduced={reduced} />
                         </div>
                     </div>
                 </div>
             </section>
             {/* Stage 3: Overview */}
-            <div data-landing-stage className="h-screen min-h-screen overflow-x-hidden overflow-y-auto">
+            <div data-landing-stage data-stage-state={getStageTransitionState(2)} className="h-screen min-h-screen overflow-x-hidden overflow-y-auto">
             <section className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-5" aria-label="Personal finance features">
                 <div className="w-full max-w-5xl rounded-[2rem] border border-white bg-white/85 p-4 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)] sm:p-6 lg:p-7">
-                    <RevealOnScroll delay={0.1} y={reduced ? 0 : 12} duration={0.55} reduced={reduced}>
-                        <header className="text-center">
-                            <h2 className="text-2xl font-bold leading-tight tracking-tight text-[#10243a] sm:text-3xl lg:text-[2.15rem]">Everything in One Place</h2>
-                            <p className="mx-auto mt-2 max-w-2xl text-sm leading-5 text-slate-600 sm:text-base">
+                    <header className="text-center">
+                            <RevealOnScroll tag="h2" active={stageTransition.active === 2} direction={stageTransition.direction} delay={0.15} y={14} duration={1} reduced={reduced} className="text-2xl font-bold leading-tight tracking-tight text-[#10243a] sm:text-3xl lg:text-[2.15rem]">Everything in One Place</RevealOnScroll>
+                            <RevealOnScroll active={stageTransition.active === 2} direction={stageTransition.direction} delay={0.35} y={12} duration={1} reduced={reduced} className="mx-auto mt-2 max-w-2xl text-sm leading-5 text-slate-600 sm:text-base">
                                 Manage your income, expenses, budgets, and savings goals with confidence.
-                            </p>
-                        </header>
-                        <StaggeredReveal stagger={0.07} delay={0.15} y={reduced ? 0 : 18} duration={0.55} reduced={reduced} className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 lg:mt-7 lg:grid-cols-2 lg:gap-4" containerTag="div">
+                            </RevealOnScroll>
+                    </header>
+                        <div className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 lg:mt-7 lg:grid-cols-2 lg:gap-4">
                             <FeatureCard
                                 type="income"
                                 title="Income"
                                 description="Keep track of the money you receive."
-                                index={0}
+                                delay={0.55}
+                                active={stageTransition.active === 2}
+                                direction={stageTransition.direction}
                                 reduced={reduced}
                             />
                             <FeatureCard
                                 type="expenses"
                                 title="Expenses"
                                 description="See what you spend and where it goes."
-                                index={1}
+                                delay={0.75}
+                                active={stageTransition.active === 2}
+                                direction={stageTransition.direction}
                                 reduced={reduced}
                             />
                             <FeatureCard
                                 type="budget"
                                 title="Budget"
                                 description="Set spending limits that work for you."
-                                index={2}
+                                delay={0.95}
+                                active={stageTransition.active === 2}
+                                direction={stageTransition.direction}
                                 reduced={reduced}
                             />
                             <FeatureCard
                                 type="savings"
                                 title="Savings Goals"
                                 description="Keep your goals visible and on track."
-                                index={3}
+                                delay={1.15}
+                                active={stageTransition.active === 2}
+                                direction={stageTransition.direction}
                                 reduced={reduced}
                             />
-                        </StaggeredReveal>
-                    </RevealOnScroll>
+                        </div>
                 </div>
             </section>
             {/* Footer */}
-            <footer className="border-t border-slate-200/80 px-6 py-5 text-center text-xs text-slate-400">
+            <RevealOnScroll tag="footer" active={stageTransition.active === 2} direction={stageTransition.direction} delay={0.35} y={10} duration={1} reduced={reduced} className="border-t border-slate-200/80 px-6 py-5 text-center text-xs text-slate-400">
                 © {new Date().getFullYear()} Personal Finance Management System
-            </footer>
+            </RevealOnScroll>
             </div>
 
             {/* Floating Get Started button - stays on screen through every section */}
-            {!showLogin && (
-                <div className="fixed left-6 bottom-6 z-40">
+            {!showLogin && stageTransition.active !== 0 && (
+                <RevealOnScroll key={stageTransition.active} active={!showLogin} direction={stageTransition.direction} delay={1.5} y={10} duration={1} reduced={reduced} className={`fixed z-40 stage-following-cta ${stageTransition.active === 2 ? 'stage-three-cta' : ''}`}>
                     <MagneticButton onClick={handleGetStarted} primary={true} reduced={reduced}>
                         Get Started <ArrowRightIcon className="h-5 w-5" />
                     </MagneticButton>
-                </div>
+                </RevealOnScroll>
             )}
 
             {/* Floating Back button when login is open */}
