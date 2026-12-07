@@ -1,6 +1,9 @@
 import * as React from 'react';
 import { useForm, Link, usePage } from '@inertiajs/react';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Chart, registerables } from 'chart.js';
+
+Chart.register(...registerables);
 
 function CheckIcon({ className = "h-4 w-4" }) {
     return (
@@ -228,56 +231,167 @@ function MagneticButton({ children, href, className = '', primary = true, reduce
     );
 }
 
-function useCountUp(end, duration = 1600, start = 0) {
-    const [count, setCount] = useState(start);
-    const [isVisible, setIsVisible] = useState(false);
-    const elementRef = useRef(null);
+const SAMPLE_MONTHS = ['July', 'August', 'September', 'October', 'November', 'December'];
+const SAMPLE_INCOME = [48000, 52000, 49000, 57000, 61000, 68000];
+const SAMPLE_EXPENSES = [31000, 35000, 33000, 38000, 41000, 46000];
+const SAMPLE_TOTAL_INCOME = SAMPLE_INCOME.reduce((total, amount) => total + amount, 0);
+const SAMPLE_TOTAL_EXPENSES = SAMPLE_EXPENSES.reduce((total, amount) => total + amount, 0);
+const SAMPLE_REMAINING = SAMPLE_TOTAL_INCOME - SAMPLE_TOTAL_EXPENSES;
 
-    const setRef = useCallback((node) => {
-        elementRef.current = node;
-    }, []);
+const formatSampleCurrency = (amount) => `₱${Number(amount).toLocaleString('en-PH')}`;
+
+function SampleIncomeExpenseChart({ reduced }) {
+    const canvasRef = useRef(null);
 
     useEffect(() => {
-        const element = elementRef.current;
-        if (!element) return;
+        if (!canvasRef.current) return undefined;
 
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    setIsVisible(true);
-                    observer.unobserve(element);
-                }
+        const mobileQuery = window.matchMedia('(max-width: 639px)');
+        let chart;
+
+        const createChart = () => {
+            const isMobile = mobileQuery.matches;
+            const datasets = [
+                {
+                    label: 'Income',
+                    data: SAMPLE_INCOME,
+                    borderColor: '#3b82f6',
+                    backgroundColor: '#3b82f6',
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBorderWidth: 2,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#3b82f6',
+                    tension: 0.38,
+                    cubicInterpolationMode: 'monotone',
+                },
+                {
+                    label: 'Expenses',
+                    data: SAMPLE_EXPENSES,
+                    borderColor: '#8b5cf6',
+                    backgroundColor: '#8b5cf6',
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBorderWidth: 2,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#8b5cf6',
+                    tension: 0.38,
+                    cubicInterpolationMode: 'monotone',
+                },
+            ].map((dataset) => isMobile ? {
+                ...dataset,
+                categoryPercentage: 0.78,
+                barPercentage: 0.82,
+                maxBarThickness: 24,
+                borderRadius: 4,
+            } : dataset);
+
+            chart = new Chart(canvasRef.current, {
+                type: isMobile ? 'bar' : 'line',
+                data: {
+                    labels: SAMPLE_MONTHS,
+                    datasets,
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    ...(isMobile ? {} : { events: ['click'] }),
+                    animation: reduced ? false : { duration: 650, easing: 'easeOutQuart' },
+                    interaction: isMobile
+                        ? { intersect: false, mode: 'index' }
+                        : { intersect: true, mode: 'nearest' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.dataset.label}: ${formatSampleCurrency(context.parsed.y)}`,
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: '#64748b',
+                                maxRotation: 0,
+                                autoSkip: false,
+                                font: { family: 'Instrument Sans, sans-serif', size: 11 },
+                                callback: (value, index) => canvasRef.current?.clientWidth <= 400
+                                    ? SAMPLE_MONTHS[index]?.slice(0, 3)
+                                    : SAMPLE_MONTHS[index],
+                            },
+                            border: { display: false },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            min: 0,
+                            max: 70000,
+                            ticks: {
+                                stepSize: 10000,
+                                color: '#64748b',
+                                padding: 8,
+                                font: { family: 'Instrument Sans, sans-serif', size: 11 },
+                                callback: (value) => value === 0 ? '₱0' : `₱${value / 1000}k`,
+                            },
+                            grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                            border: { display: false },
+                        },
+                    },
+                },
             });
-        }, { threshold: 0.4 });
-
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, []);
-
-    useEffect(() => {
-        if (!isVisible) return;
-        let startTime;
-        const animate = (timestamp) => {
-            if (!startTime) startTime = timestamp;
-            const progress = Math.min((timestamp - startTime) / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 4);
-            setCount(Math.floor(start + (end - start) * eased));
-            if (progress < 1) requestAnimationFrame(animate);
         };
-        requestAnimationFrame(animate);
-    }, [isVisible, end, duration, start]);
 
-    return [setRef, count];
+        const handleBreakpointChange = () => {
+            chart?.destroy();
+            createChart();
+        };
+
+        createChart();
+        mobileQuery.addEventListener('change', handleBreakpointChange);
+
+        return () => {
+            mobileQuery.removeEventListener('change', handleBreakpointChange);
+            chart?.destroy();
+        };
+    }, [reduced]);
+
+    return <canvas ref={canvasRef} role="img" aria-label="Chart comparing sample income and expenses from July through December" />;
 }
 
-function StatCard({ label, value, prefix = '₱', reduced }) {
-    const [ref, count] = useCountUp(value, 1600, 0);
-    const displayValue = reduced ? value : count;
+function SampleMetricIcon({ type }) {
+    const paths = {
+        income: 'M4 16l5-5 3 3 7-8M14 6h5v5',
+        expenses: 'M4 8l5 5 3-3 7 8M14 18h5v-5',
+        remaining: 'M4 7h16v12H4zM4 10h16M8 15h3',
+    };
+
     return (
-        <RevealOnScroll delay={0.1} y={20} duration={0.6} reduced={reduced} className="rounded-2xl bg-white p-5 min-h-[44px] transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border border-slate-100">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</p>
-            <p className="mt-2 text-2xl sm:text-3xl font-bold text-[#10243a] tabular-nums" ref={ref}>{prefix}{displayValue.toLocaleString()}</p>
-        </RevealOnScroll>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+            <path d={paths[type]} />
+        </svg>
+    );
+}
+
+function SampleSummaryCard({ label, value, icon, tone }) {
+    const tones = {
+        blue: 'bg-blue-50 text-blue-600',
+        purple: 'bg-violet-50 text-violet-600',
+        emerald: 'bg-emerald-50 text-emerald-700',
+    };
+
+    return (
+        <article className="flex min-h-[84px] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:min-h-[118px] sm:gap-4 sm:p-6">
+            <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl sm:h-12 sm:w-12 ${tones[tone]}`}>
+                <SampleMetricIcon type={icon} />
+            </div>
+            <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-500">{label}</p>
+                <p className="mt-1 whitespace-nowrap text-xl font-bold tracking-tight text-[#10243a] tabular-nums sm:text-[1.7rem]">{formatSampleCurrency(value)}</p>
+                <p className="mt-1 hidden text-xs text-slate-400 sm:block">July – December sample</p>
+            </div>
+        </article>
     );
 }
 
@@ -403,10 +517,7 @@ function LoginForm() {
 export default function Welcome({ loginOpen = false }) {
     const reduced = useReducedMotion();
     const [showLogin, setShowLogin] = useState(loginOpen);
-    const [loginAnimating, setLoginAnimating] = useState(false);
     const [mounted, setMounted] = useState(false);
-    const loginPanelRef = useRef(null);
-    const isInitialMount = useRef(true);
 
     useEffect(() => {
         const id = requestAnimationFrame(() => setMounted(true));
@@ -423,24 +534,15 @@ export default function Welcome({ loginOpen = false }) {
         { text: 'count.', color: '#0f9f76' },
     ];
 
-    // Handle browser history - listen for popstate (Back button closes the login panel)
+    // Browser Back changes the same visibility state as the panel controls.
     useEffect(() => {
-        if (isInitialMount.current) {
-            isInitialMount.current = false;
-            return;
-        }
-
         const handlePopState = () => {
-            if (showLogin && window.location.pathname === '/') {
-                setLoginAnimating(true);
-                setShowLogin(false);
-                setTimeout(() => setLoginAnimating(false), 600);
-            }
+            if (window.location.pathname === '/') setShowLogin(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => window.removeEventListener('popstate', handlePopState);
-    }, [showLogin]);
+    }, []);
 
     // Update URL when login panel opens/closes
     useEffect(() => {
@@ -452,20 +554,26 @@ export default function Welcome({ loginOpen = false }) {
     }, [showLogin]);
 
     const handleGetStarted = () => {
-        setLoginAnimating(true);
         setShowLogin(true);
-        setTimeout(() => setLoginAnimating(false), 600);
     };
 
     const handleBackToWelcome = () => {
-        setLoginAnimating(true);
         setShowLogin(false);
-        setTimeout(() => setLoginAnimating(false), 600);
     };
 
     return (
-        <div className={`min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900 transition-[padding] duration-500 ${showLogin ? 'lg:pr-[45vw]' : ''}`}>
+        <div className="min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900">
             <style jsx global>{`
+                html, body {
+                    scrollbar-width: none;
+                    -ms-overflow-style: none;
+                }
+                html::-webkit-scrollbar, body::-webkit-scrollbar {
+                    display: none;
+                    width: 0;
+                    height: 0;
+                    background: transparent;
+                }
                 @media (prefers-reduced-motion: reduce) {
                     *, *::before, *::after {
                         animation-duration: 0.01ms !important;
@@ -476,20 +584,6 @@ export default function Welcome({ loginOpen = false }) {
                 @keyframes heroFloat {
                     0%, 100% { transform: translateY(0); }
                     50% { transform: translateY(-10px); }
-                }
-                .login-panel-enter {
-                    animation: slideInRight 0.5s ${EASE_OUT_EXPO} forwards;
-                }
-                .login-panel-exit {
-                    animation: slideOutRight 0.5s ${EASE_OUT_EXPO} forwards;
-                }
-                @keyframes slideInRight {
-                    from { opacity: 0; transform: translateX(100%); }
-                    to { opacity: 1; transform: translateX(0); }
-                }
-                @keyframes slideOutRight {
-                    from { opacity: 1; transform: translateX(0); }
-                    to { opacity: 0; transform: translateX(100%); }
                 }
                 /* Mobile: login panel as fixed full-screen overlay */
                 @media (max-width: 1023px) {
@@ -598,19 +692,38 @@ export default function Welcome({ loginOpen = false }) {
                 </div>
             </section>
 
-            {/* Statistics Preview Section */}
-            <section className="relative py-16 lg:py-24 px-6 sm:px-10" aria-label="Statistics preview">
-                <div className="max-w-4xl mx-auto">
-                    <RevealOnScroll delay={0.1} y={15} duration={0.6} reduced={reduced} className="mb-10 text-center">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Sample data</p>
-                        <p className="mt-1 text-lg font-bold text-[#10243a]">Statistics Preview</p>
+            {/* Stage 2: Sample data */}
+            <section className="relative flex min-h-screen items-start px-4 pt-6 pb-24 sm:items-center sm:px-8 sm:py-16 lg:px-10" aria-label="Sample data">
+                <div className="mx-auto w-full max-w-6xl">
+                    <RevealOnScroll delay={0.1} y={15} duration={0.6} reduced={reduced} className="mb-6 text-center sm:mb-10">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Sample data</p>
+                        <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#10243a] sm:text-4xl">See Your Money in Action</h2>
+                        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
+                            Get a clear view of your income and expenses with beautiful charts and helpful insights.
+                        </p>
                     </RevealOnScroll>
-                    <StaggeredReveal delay={0.2} stagger={0.08} y={25} duration={0.7} reduced={reduced} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <StatCard label="Balance" value={125000} reduced={reduced} />
-                        <StatCard label="Income (Monthly)" value={58000} reduced={reduced} />
-                        <StatCard label="Expenses (Monthly)" value={42000} reduced={reduced} />
-                    </StaggeredReveal>
 
+                    <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(250px,0.9fr)] lg:gap-6">
+                        <article className="min-w-0 rounded-3xl border border-slate-100 bg-white p-4 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.28)] sm:p-6 lg:p-7">
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+                                <h3 className="text-lg font-bold text-[#10243a] sm:text-xl">Monthly Overview</h3>
+                                <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 sm:gap-5 sm:text-sm" aria-label="Chart legend">
+                                    <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-blue-500" />Income</span>
+                                    <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-violet-500" />Expenses</span>
+                                </div>
+                            </div>
+                            <div className="relative h-[180px] min-w-0 w-full sm:h-[300px] lg:h-[340px]">
+                                <SampleIncomeExpenseChart reduced={reduced} />
+                            </div>
+                            <p className="mt-3 hidden text-center text-xs text-slate-400 sm:block">Sample monthly totals in Philippine pesos</p>
+                        </article>
+
+                        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 lg:gap-4">
+                            <SampleSummaryCard label="Total Income" value={SAMPLE_TOTAL_INCOME} icon="income" tone="blue" />
+                            <SampleSummaryCard label="Total Expenses" value={SAMPLE_TOTAL_EXPENSES} icon="expenses" tone="purple" />
+                            <SampleSummaryCard label="Remaining" value={SAMPLE_REMAINING} icon="remaining" tone="emerald" />
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -701,12 +814,11 @@ export default function Welcome({ loginOpen = false }) {
 
             {/* Login panel - fixed on the right, visible on every section */}
             <div
-                ref={loginPanelRef}
-                className={`flex items-center justify-center bg-white px-6 py-10 sm:px-8 lg:px-10 login-panel-mobile login-panel-desktop ${showLogin ? 'pointer-events-auto' : 'pointer-events-none'} ${loginAnimating ? 'login-panel-enter' : ''}`}
+                className={`flex items-center justify-center bg-white px-6 py-10 sm:px-8 lg:px-10 login-panel-mobile login-panel-desktop ${showLogin ? 'pointer-events-auto' : 'pointer-events-none'}`}
                 style={{
                     transform: showLogin ? 'translateX(0)' : 'translateX(100%)',
                     opacity: showLogin ? 1 : 0,
-                    transition: `transform 0.6s ${EASE_OUT_EXPO}, opacity 0.4s ${EASE_OUT_EXPO}`,
+                    transition: `transform 0.6s ${EASE_OUT_EXPO}, opacity 0.6s ${EASE_OUT_EXPO}`,
                 }}
                 aria-hidden={!showLogin}
             >
