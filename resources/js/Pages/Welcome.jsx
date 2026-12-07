@@ -21,38 +21,6 @@ function ArrowRightIcon({ className = "h-5 w-5" }) {
     );
 }
 
-function PlusIcon({ className = "h-5 w-5" }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
-            <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
-        </svg>
-    );
-}
-
-function MinusIcon({ className = "h-5 w-5" }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
-            <path d="M3.75 9.25a.75.75 0 01.75-.75h12.5a.75.75 0 010 1.5h-12.5a.75.75 0 01-.75-.75z" />
-        </svg>
-    );
-}
-
-function GridIcon({ className = "h-5 w-5" }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
-            <path d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 0v12h12V4H6z" />
-        </svg>
-    );
-}
-
-function TargetIcon({ className = "h-5 w-5" }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
-            <path d="M10 2a8 8 0 108 8 8 8 0 00-8-8zm0 14a6 6 0 116-6 6 6 0 01-6 6zm0-10a4 4 0 104 4 4 4 0 00-4-4z" />
-        </svg>
-    );
-}
-
 function EyeIcon({ className = "h-5 w-5" }) {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
@@ -395,20 +363,110 @@ function SampleSummaryCard({ label, value, icon, tone }) {
     );
 }
 
-function FeatureCard({ icon, iconBg, iconColor, title, description, index, reduced }) {
+function FeatureIllustration({ type }) {
+    const shared = {
+        viewBox: '0 0 180 140',
+        fill: 'none',
+        xmlns: 'http://www.w3.org/2000/svg',
+        className: 'h-[78px] w-[88px] shrink-0 sm:h-24 sm:w-28 lg:h-28 lg:w-32',
+        'aria-hidden': true,
+    };
+
+    if (type === 'income') {
+        return (
+            <svg {...shared}>
+                <ellipse cx="92" cy="119" rx="60" ry="9" fill="#b7e6d4" />
+                <rect x="37" y="25" width="93" height="52" rx="9" transform="rotate(-8 37 25)" fill="#bbf7d0" stroke="#15966b" strokeWidth="3" />
+                <rect x="47" y="34" width="84" height="51" rx="8" transform="rotate(5 47 34)" fill="#34b981" stroke="#12835f" strokeWidth="3" />
+                <rect x="58" y="46" width="65" height="48" rx="9" fill="#178761" stroke="#116b50" strokeWidth="3" />
+                <path d="M58 60h65v19H58a7 7 0 0 1 0-19Z" fill="#20a879" />
+                <circle cx="111" cy="70" r="4" fill="#c7f9df" />
+                <rect x="45" y="12" width="41" height="24" rx="4" transform="rotate(-8 45 12)" fill="#f0fff5" stroke="#42a879" strokeWidth="2" />
+                <path d="m57 19 17-2M58 25l11-1" stroke="#51ad80" strokeWidth="2" strokeLinecap="round" />
+                <text x="61" y="28" fill="#18845d" fontSize="10" fontWeight="700">₱</text>
+                <circle cx="137" cy="99" r="12" fill="#f9d66b" stroke="#d49b32" strokeWidth="3" />
+                <circle cx="151" cy="115" r="8" fill="#f7c653" stroke="#d49b32" strokeWidth="2.5" />
+                <text x="133" y="104" fill="#a76d19" fontSize="13" fontWeight="700">₱</text>
+            </svg>
+        );
+    }
+
+    if (type === 'expenses') {
+        return (
+            <svg {...shared}>
+                <ellipse cx="89" cy="120" rx="57" ry="8" fill="#f6c8c4" />
+                <path d="M49 42h73l-6 68a9 9 0 0 1-9 8H64a9 9 0 0 1-9-8l-6-68Z" fill="#ff887c" stroke="#d95d57" strokeWidth="3" />
+                <path d="m66 45 8-17h22l8 17" stroke="#b94f4d" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M84 60v42" stroke="#ffe4df" strokeWidth="3" strokeLinecap="round" />
+                <path d="M104 19h36v49h-36z" fill="#fffaf8" stroke="#de7770" strokeWidth="2.5" />
+                <path d="m112 30 19 2m-19 7 17 2m-17 7 12 1" stroke="#eea09a" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="41" cy="105" r="12" fill="#f9d66b" stroke="#d49b32" strokeWidth="3" />
+                <circle cx="150" cy="105" r="9" fill="#f7c653" stroke="#d49b32" strokeWidth="2.5" />
+                <text x="37" y="110" fill="#a76d19" fontSize="13" fontWeight="700">₱</text>
+            </svg>
+        );
+    }
+
+    if (type === 'budget') {
+        return (
+            <svg {...shared}>
+                <ellipse cx="87" cy="120" rx="59" ry="8" fill="#c9ddfa" />
+                <rect x="34" y="30" width="82" height="78" rx="10" fill="#74a9f5" stroke="#427ed0" strokeWidth="3" />
+                <path d="M34 48h82M47 22h56" stroke="#427ed0" strokeWidth="4" strokeLinecap="round" />
+                <rect x="47" y="59" width="56" height="36" rx="5" fill="#eff6ff" />
+                <path d="M56 69h36m-36 9h27m-27 9h17" stroke="#78a4e5" strokeWidth="3" strokeLinecap="round" />
+                <rect x="117" y="47" width="36" height="59" rx="7" fill="#344c70" stroke="#233752" strokeWidth="3" />
+                <rect x="123" y="54" width="24" height="14" rx="3" fill="#d9f1ff" />
+                <circle cx="128" cy="78" r="2.5" fill="#c3d5ed" /><circle cx="140" cy="78" r="2.5" fill="#c3d5ed" />
+                <circle cx="128" cy="88" r="2.5" fill="#c3d5ed" /><circle cx="140" cy="88" r="2.5" fill="#c3d5ed" />
+                <circle cx="129" cy="111" r="8" fill="#f9d66b" stroke="#d49b32" strokeWidth="2" />
+                <circle cx="141" cy="111" r="10" fill="#f9d66b" stroke="#d49b32" strokeWidth="2.5" />
+                <text x="137" y="116" fill="#a76d19" fontSize="11" fontWeight="700">₱</text>
+            </svg>
+        );
+    }
+
+    return (
+        <svg {...shared}>
+            <ellipse cx="86" cy="120" rx="57" ry="8" fill="#f5e2a6" />
+            <path d="M55 39h63l-5 64a12 12 0 0 1-12 11H72a12 12 0 0 1-12-11l-5-64Z" fill="#d9f4e6" fillOpacity=".9" stroke="#69ac8b" strokeWidth="3" />
+            <path d="M61 72h51l-2 29a9 9 0 0 1-9 8H72a9 9 0 0 1-9-8l-2-29Z" fill="#91d5b0" />
+            <path d="M71 39v-7a16 16 0 0 1 32 0v7" stroke="#438f70" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="77" cy="95" r="9" fill="#f9d66b" stroke="#d49b32" strokeWidth="2.5" />
+            <circle cx="98" cy="91" r="9" fill="#f7c653" stroke="#d49b32" strokeWidth="2.5" />
+            <circle cx="90" cy="75" r="8" fill="#ffdf7e" stroke="#d49b32" strokeWidth="2.5" />
+            <text x="72" y="100" fill="#a76d19" fontSize="12" fontWeight="700">₱</text>
+            <text x="93" y="96" fill="#a76d19" fontSize="12" fontWeight="700">₱</text>
+            <text x="86" y="79" fill="#a76d19" fontSize="11" fontWeight="700">₱</text>
+            <circle cx="136" cy="48" r="20" fill="#fff3c3" stroke="#e3b649" strokeWidth="3" />
+            <path d="m136 36 3.8 7.5 8.2 1.2-6 5.8 1.4 8.2-7.4-3.9-7.4 3.9 1.4-8.2-6-5.8 8.2-1.2 3.8-7.5Z" fill="#f1bd46" />
+        </svg>
+    );
+}
+
+function FeatureCard({ type, title, description, index, reduced }) {
+    const accents = {
+        income: 'bg-emerald-50/90',
+        expenses: 'bg-rose-50/90',
+        budget: 'bg-blue-50/90',
+        savings: 'bg-amber-50/90',
+    };
+
     return (
         <RevealOnScroll
-            delay={0.2 + index * 0.08}
-            y={25}
-            duration={0.7}
+            delay={0.15 + index * 0.06}
+            y={reduced ? 0 : 18}
+            duration={0.55}
             reduced={reduced}
-            className="rounded-2xl bg-slate-50 p-5 min-h-[44px] transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:bg-white border border-slate-100"
+            className={`group flex min-h-[112px] items-center gap-3 rounded-2xl border border-slate-100 p-3 shadow-[0_10px_30px_-22px_rgba(15,36,58,0.3)] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:min-h-[132px] sm:gap-4 sm:p-4 lg:min-h-[166px] lg:gap-4 lg:p-4 ${accents[type]}`}
         >
-            <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl" style={{ backgroundColor: iconBg, color: iconColor }}>
-                {icon}
+            <div className="grid h-[88px] w-[88px] shrink-0 place-items-center rounded-xl bg-white/70 shadow-sm sm:h-[104px] sm:w-[112px] lg:h-[126px] lg:w-[136px]">
+                <FeatureIllustration type={type} />
             </div>
-            <p className="text-sm font-bold text-slate-800">{title}</p>
-            <p className="mt-1 text-xs leading-5 text-slate-600">{description}</p>
+            <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[#10243a] sm:text-base lg:text-lg">{title}</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm sm:leading-5">{description}</p>
+            </div>
         </RevealOnScroll>
     );
 }
@@ -960,47 +1018,40 @@ export default function Welcome({ loginOpen = false }) {
             </section>
             {/* Stage 3: Overview */}
             <div data-landing-stage className="h-screen min-h-screen overflow-x-hidden overflow-y-auto">
-            <section className="relative py-16 lg:py-24 px-6 sm:px-10" aria-label="Personal finance features">
-                <div className="max-w-2xl mx-auto">
-                    <div aria-hidden="true" className="absolute inset-0 -m-10 rounded-[2.5rem] bg-gradient-to-br from-emerald-200/60 to-sky-200/60 blur-2xl" />
-                    <RevealOnScroll delay={0.1} y={15} duration={0.6} reduced={reduced} className="relative rounded-[2rem] border border-white bg-white p-6 lg:p-8 shadow-[0_30px_90px_-35px_rgba(15,23,42,0.28)] z-10">
-                        <div className="border-b border-slate-100 pb-5 mb-6">
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Your financial overview</p>
-                            <p className="mt-1 text-lg font-bold text-[#10243a]">Stay informed. Plan ahead.</p>
-                        </div>
-                        <StaggeredReveal stagger={0.08} delay={0.2} y={25} duration={0.7} reduced={reduced} className="grid grid-cols-1 sm:grid-cols-2 gap-4" containerTag="div">
+            <section className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-5" aria-label="Personal finance features">
+                <div className="w-full max-w-5xl rounded-[2rem] border border-white bg-white/85 p-4 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)] sm:p-6 lg:p-7">
+                    <RevealOnScroll delay={0.1} y={reduced ? 0 : 12} duration={0.55} reduced={reduced}>
+                        <header className="text-center">
+                            <h2 className="text-2xl font-bold leading-tight tracking-tight text-[#10243a] sm:text-3xl lg:text-[2.15rem]">Everything in One Place</h2>
+                            <p className="mx-auto mt-2 max-w-2xl text-sm leading-5 text-slate-600 sm:text-base">
+                                Manage your income, expenses, budgets, and savings goals with confidence.
+                            </p>
+                        </header>
+                        <StaggeredReveal stagger={0.07} delay={0.15} y={reduced ? 0 : 18} duration={0.55} reduced={reduced} className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 lg:mt-7 lg:grid-cols-2 lg:gap-4" containerTag="div">
                             <FeatureCard
-                                icon={<PlusIcon />}
-                                iconBg="#dcfce7"
-                                iconColor="#16a34a"
+                                type="income"
                                 title="Income"
                                 description="Keep track of the money you receive."
                                 index={0}
                                 reduced={reduced}
                             />
                             <FeatureCard
-                                icon={<MinusIcon />}
-                                iconBg="#ffe4e6"
-                                iconColor="#dc2626"
+                                type="expenses"
                                 title="Expenses"
                                 description="See what you spend and where it goes."
                                 index={1}
                                 reduced={reduced}
                             />
                             <FeatureCard
-                                icon={<GridIcon />}
-                                iconBg="#dbeafe"
-                                iconColor="#2563eb"
-                                title="Budgets"
+                                type="budget"
+                                title="Budget"
                                 description="Set spending limits that work for you."
                                 index={2}
                                 reduced={reduced}
                             />
                             <FeatureCard
-                                icon={<TargetIcon />}
-                                iconBg="#fef3c7"
-                                iconColor="#d97706"
-                                title="Savings goals"
+                                type="savings"
+                                title="Savings Goals"
                                 description="Keep your goals visible and on track."
                                 index={3}
                                 reduced={reduced}
