@@ -517,7 +517,9 @@ function LoginForm() {
 export default function Welcome({ loginOpen = false }) {
     const reduced = useReducedMotion();
     const [showLogin, setShowLogin] = useState(loginOpen);
+    const showLoginRef = useRef(showLogin);
     const [mounted, setMounted] = useState(false);
+    showLoginRef.current = showLogin;
 
     useEffect(() => {
         const id = requestAnimationFrame(() => setMounted(true));
@@ -561,18 +563,248 @@ export default function Welcome({ loginOpen = false }) {
         setShowLogin(false);
     };
 
+    useEffect(() => {
+        const stages = Array.from(document.querySelectorAll('[data-landing-stage]'));
+        if (stages.length !== 3) return undefined;
+
+        const closestStageIndex = () => stages.reduce((closestIndex, stage, index) => {
+            const closestDistance = Math.abs(stages[closestIndex].offsetTop - window.scrollY);
+            const distance = Math.abs(stage.offsetTop - window.scrollY);
+            return distance < closestDistance ? index : closestIndex;
+        }, 0);
+
+        let activeStage = closestStageIndex();
+        let targetStage = activeStage;
+        let isNavigating = false;
+        let animationFrame = null;
+        let wheelIdleTimer = null;
+        let wheelDelta = 0;
+        let wheelGestureConsumed = false;
+        let touchGesture = null;
+        const heldKeys = new Set();
+
+        const isInsideLoginPanel = (target) => target instanceof Element
+            && target.closest('.login-panel-mobile, .login-panel-desktop');
+        const isTextEntry = (target) => target instanceof Element
+            && target.closest('input, textarea, select, [contenteditable="true"]');
+        const canScrollInsideStage = (stage, direction) => {
+            if (!stage) return false;
+            const maxScrollTop = stage.scrollHeight - stage.clientHeight;
+            if (maxScrollTop <= 1) return false;
+            return direction > 0
+                ? stage.scrollTop < maxScrollTop - 1
+                : stage.scrollTop > 1;
+        };
+
+        const navigate = (direction) => {
+            if (isNavigating || showLoginRef.current) return;
+
+            const nextStage = Math.max(0, Math.min(stages.length - 1, activeStage + direction));
+            if (nextStage === activeStage) return;
+
+            activeStage = nextStage;
+            targetStage = nextStage;
+            isNavigating = true;
+            const targetElement = stages[targetStage];
+            window.scrollTo({
+                top: targetElement.offsetTop,
+                behavior: reduced ? 'auto' : 'smooth',
+            });
+
+            let settledFrames = 0;
+            const finishWhenSettled = () => {
+                if (!isNavigating) return;
+                const currentTarget = targetElement.offsetTop;
+                if (Math.abs(window.scrollY - currentTarget) < 1) {
+                    settledFrames += 1;
+                } else {
+                    settledFrames = 0;
+                }
+
+                if (settledFrames >= 2) {
+                    isNavigating = false;
+                    animationFrame = null;
+                    return;
+                }
+
+                animationFrame = requestAnimationFrame(finishWhenSettled);
+            };
+
+            animationFrame = requestAnimationFrame(finishWhenSettled);
+        };
+
+        const handleWheel = (event) => {
+            if (isInsideLoginPanel(event.target)) return;
+            let deltaY = event.deltaY;
+            if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) deltaY *= 16;
+            if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) deltaY *= window.innerHeight;
+            if (Math.abs(deltaY) < 1 || Math.abs(event.deltaX) > Math.abs(deltaY)) return;
+            if (showLoginRef.current) {
+                if (event.cancelable) event.preventDefault();
+                return;
+            }
+
+            window.clearTimeout(wheelIdleTimer);
+            wheelIdleTimer = window.setTimeout(() => {
+                wheelDelta = 0;
+                wheelGestureConsumed = false;
+            }, 180);
+
+            if (isNavigating || wheelGestureConsumed) {
+                if (event.cancelable) event.preventDefault();
+                return;
+            }
+
+            const direction = Math.sign(deltaY);
+            const eventStage = event.target instanceof Element
+                ? event.target.closest('[data-landing-stage]')
+                : null;
+            if (eventStage === stages[activeStage] && canScrollInsideStage(eventStage, direction)) return;
+            if (event.cancelable) event.preventDefault();
+            wheelDelta += deltaY;
+            if (Math.abs(wheelDelta) < 32) return;
+
+            const navigationDirection = Math.sign(wheelDelta);
+            wheelDelta = 0;
+            wheelGestureConsumed = true;
+            navigate(navigationDirection);
+        };
+
+        const handleKeyDown = (event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || isInsideLoginPanel(event.target) || isTextEntry(event.target)) return;
+
+            const directionByKey = {
+                ArrowDown: 1,
+                PageDown: 1,
+                ArrowUp: -1,
+                PageUp: -1,
+                ' ': event.shiftKey ? -1 : 1,
+            };
+
+            if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                return;
+            }
+
+            const direction = directionByKey[event.key];
+            if (direction === undefined) return;
+            if (event.key === ' ' && event.target instanceof Element && event.target.closest('button, a')) return;
+
+            event.preventDefault();
+            if (showLoginRef.current || isNavigating) return;
+            if (event.repeat || heldKeys.has(event.key)) return;
+            heldKeys.add(event.key);
+            const currentStageElement = stages[activeStage];
+            if (canScrollInsideStage(currentStageElement, direction)) {
+                currentStageElement.scrollBy({
+                    top: direction * Math.max(80, Math.round(window.innerHeight * 0.8)),
+                    behavior: reduced ? 'auto' : 'smooth',
+                });
+                return;
+            }
+            navigate(direction);
+        };
+
+        const handleKeyUp = (event) => heldKeys.delete(event.key);
+
+        const handleTouchStart = (event) => {
+            if (isInsideLoginPanel(event.target)) {
+                touchGesture = null;
+                return;
+            }
+            if (event.touches.length !== 1) {
+                touchGesture = null;
+                return;
+            }
+
+            const touch = event.touches[0];
+            const interactiveTarget = event.target instanceof Element
+                && event.target.closest('button, a, input, textarea, select, [contenteditable="true"]');
+            const stage = event.target instanceof Element
+                ? event.target.closest('[data-landing-stage]') || stages[activeStage]
+                : stages[activeStage];
+            touchGesture = {
+                startX: touch.clientX,
+                startY: touch.clientY,
+                stage,
+                blocked: isNavigating || showLoginRef.current || Boolean(interactiveTarget),
+            };
+        };
+
+        const handleTouchMove = (event) => {
+            if (!touchGesture || event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            const deltaX = touch.clientX - touchGesture.startX;
+            const deltaY = touch.clientY - touchGesture.startY;
+            if (Math.abs(deltaY) <= 8 || Math.abs(deltaY) <= Math.abs(deltaX)) return;
+
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+        };
+
+        const handleTouchEnd = (event) => {
+            if (!touchGesture) return;
+            const gesture = touchGesture;
+            touchGesture = null;
+            if (gesture.blocked || event.changedTouches.length !== 1) return;
+
+            const touch = event.changedTouches[0];
+            const deltaX = touch.clientX - gesture.startX;
+            const deltaY = gesture.startY - touch.clientY;
+            if (Math.abs(deltaY) < 48 || Math.abs(deltaY) <= Math.abs(deltaX)) return;
+
+            const direction = Math.sign(deltaY);
+            if (canScrollInsideStage(gesture.stage, direction)) {
+                gesture.stage.scrollBy({
+                    top: direction * Math.max(80, Math.round(window.innerHeight * 0.8)),
+                    behavior: reduced ? 'auto' : 'smooth',
+                });
+                return;
+            }
+
+            navigate(direction);
+        };
+
+        const handleTouchCancel = () => { touchGesture = null; };
+
+        window.addEventListener('wheel', handleWheel, { passive: false });
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        window.addEventListener('touchstart', handleTouchStart, { passive: true });
+        window.addEventListener('touchmove', handleTouchMove, { passive: false });
+        window.addEventListener('touchend', handleTouchEnd, { passive: true });
+        window.addEventListener('touchcancel', handleTouchCancel, { passive: true });
+
+        return () => {
+            window.removeEventListener('wheel', handleWheel);
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+            window.removeEventListener('touchstart', handleTouchStart);
+            window.removeEventListener('touchmove', handleTouchMove);
+            window.removeEventListener('touchend', handleTouchEnd);
+            window.removeEventListener('touchcancel', handleTouchCancel);
+            window.clearTimeout(wheelIdleTimer);
+            if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+        };
+    }, [reduced]);
+
     return (
         <div className="min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900">
             <style jsx global>{`
-                html, body {
+                html, body, [data-landing-stage] {
                     scrollbar-width: none;
                     -ms-overflow-style: none;
+                    overscroll-behavior-y: contain;
                 }
-                html::-webkit-scrollbar, body::-webkit-scrollbar {
+                html::-webkit-scrollbar, body::-webkit-scrollbar, [data-landing-stage]::-webkit-scrollbar {
                     display: none;
                     width: 0;
                     height: 0;
                     background: transparent;
+                }
+                [data-landing-stage] {
+                    touch-action: pan-y;
                 }
                 @media (prefers-reduced-motion: reduce) {
                     *, *::before, *::after {
@@ -624,7 +856,7 @@ export default function Welcome({ loginOpen = false }) {
             `}</style>
 
             {/* Hero Section */}
-            <section className="relative min-h-screen overflow-hidden">
+            <section data-landing-stage className="relative h-screen min-h-screen overflow-x-hidden overflow-y-auto">
                 <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#f5f8fc] px-6 py-6 sm:px-10 lg:px-16 xl:px-20">
                     {/* Decorative background blobs */}
                     <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-emerald-200/40 blur-3xl" />
@@ -693,9 +925,9 @@ export default function Welcome({ loginOpen = false }) {
             </section>
 
             {/* Stage 2: Sample data */}
-            <section className="relative flex min-h-screen items-start px-4 pt-6 pb-24 sm:items-center sm:px-8 sm:py-16 lg:px-10" aria-label="Sample data">
+            <section data-landing-stage className="relative flex h-screen min-h-screen items-start overflow-x-hidden overflow-y-auto px-4 pt-6 pb-24 sm:items-center sm:px-8 sm:py-16 lg:px-10 lg:py-8" aria-label="Sample data">
                 <div className="mx-auto w-full max-w-6xl">
-                    <RevealOnScroll delay={0.1} y={15} duration={0.6} reduced={reduced} className="mb-6 text-center sm:mb-10">
+                    <RevealOnScroll delay={0.1} y={15} duration={0.6} reduced={reduced} className="mb-6 text-center sm:mb-10 lg:mb-8">
                         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Sample data</p>
                         <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#10243a] sm:text-4xl">See Your Money in Action</h2>
                         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
@@ -712,7 +944,7 @@ export default function Welcome({ loginOpen = false }) {
                                     <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-violet-500" />Expenses</span>
                                 </div>
                             </div>
-                            <div className="relative h-[180px] min-w-0 w-full sm:h-[300px] lg:h-[340px]">
+                            <div className="relative h-[180px] min-w-0 w-full sm:h-[300px] lg:h-[290px]">
                                 <SampleIncomeExpenseChart reduced={reduced} />
                             </div>
                             <p className="mt-3 hidden text-center text-xs text-slate-400 sm:block">Sample monthly totals in Philippine pesos</p>
@@ -727,7 +959,8 @@ export default function Welcome({ loginOpen = false }) {
                 </div>
             </section>
 
-            {/* Features Section */}
+            {/* Stage 3: Overview */}
+            <div data-landing-stage className="h-screen min-h-screen overflow-x-hidden overflow-y-auto">
             <section className="relative py-16 lg:py-24 px-6 sm:px-10" aria-label="Personal finance features">
                 <div className="max-w-2xl mx-auto">
                     <div aria-hidden="true" className="absolute inset-0 -m-10 rounded-[2.5rem] bg-gradient-to-br from-emerald-200/60 to-sky-200/60 blur-2xl" />
@@ -779,12 +1012,6 @@ export default function Welcome({ loginOpen = false }) {
                                 reduced={reduced}
                             />
                         </StaggeredReveal>
-                        <RevealOnScroll delay={0.45} y={20} duration={0.7} reduced={reduced}>
-                            <div className="mt-8 rounded-2xl bg-[#10243a] p-5 text-white text-center">
-                                <p className="text-sm font-semibold">Small steps make a difference.</p>
-                                <p className="mt-1 text-xs leading-5 text-slate-300">Build better money habits one day at a time.</p>
-                            </div>
-                        </RevealOnScroll>
                     </RevealOnScroll>
                 </div>
             </section>
@@ -793,6 +1020,7 @@ export default function Welcome({ loginOpen = false }) {
             <footer className="border-t border-slate-200/80 px-6 py-5 text-center text-xs text-slate-400">
                 © {new Date().getFullYear()} Personal Finance Management System
             </footer>
+            </div>
 
             {/* Floating Get Started button - stays on screen through every section */}
             {!showLogin && (
