@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return Inertia::render('Welcome');
+    return Inertia::render('Welcome', ['loginOpen' => false]);
 })->name('welcome');
 
 // Guest Routes
@@ -26,9 +26,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
         ->name('register.store');
 
-    // Login
+    // Login - renders Welcome with login panel open
     Route::get('/login', function () {
-        return Inertia::render('Auth/Login');
+        return Inertia::render('Welcome', ['loginOpen' => true]);
     })->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])

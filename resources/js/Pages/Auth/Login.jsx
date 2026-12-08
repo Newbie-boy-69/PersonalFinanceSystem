@@ -21,11 +21,13 @@ export default function Login() {
                 <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
                 <div className="absolute -bottom-40 -left-24 h-[28rem] w-[28rem] rounded-full bg-blue-400/10 blur-3xl" />
                 <div className="relative flex items-center gap-3">
-                    <div className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-400 text-2xl font-black text-[#10243a] shadow-lg shadow-emerald-950/30">₱</div>
-                    <div>
-                        <p className="text-lg font-bold tracking-tight">Personal Finance</p>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400">Management System</p>
-                    </div>
+                    <Link href="/" className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 rounded-lg" aria-label="Personal Finance Management System - Home">
+                        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-400 text-2xl font-black text-[#10243a] shadow-lg shadow-emerald-950/30 transition-transform duration-200 hover:scale-105">₱</div>
+                        <div>
+                            <p className="text-lg font-bold tracking-tight transition-colors duration-200 hover:text-emerald-300">Personal Finance</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400 transition-colors duration-200 hover:text-emerald-300">Management System</p>
+                        </div>
+                    </Link>
                 </div>
 
                 <div className="relative my-auto max-w-xl py-16">
@@ -55,9 +57,11 @@ export default function Login() {
             <main className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
                 <div className="w-full max-w-[430px]">
                     <div className="mb-10 text-center lg:hidden">
-                        <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-[#10243a] text-2xl font-black text-emerald-300 shadow-lg">₱</div>
-                        <p className="text-xl font-bold tracking-tight text-slate-900">Personal Finance System</p>
-                        <p className="mt-1 text-sm text-slate-500">Manage your money with confidence.</p>
+                        <Link href="/" className="inline-flex flex-col items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 rounded-lg" aria-label="Personal Finance Management System - Home">
+                            <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-[#10243a] text-2xl font-black text-emerald-300 shadow-lg transition-transform duration-200 hover:scale-105">₱</div>
+                            <p className="text-xl font-bold tracking-tight text-slate-900 transition-colors duration-200 hover:text-emerald-700">Personal Finance System</p>
+                            <p className="mt-1 text-sm text-slate-500">Manage your money with confidence.</p>
+                        </Link>
                     </div>
 
                     <div className="rounded-[28px] border border-slate-200/80 bg-white p-7 shadow-[0_24px_70px_-35px_rgba(15,23,42,0.25)] sm:p-10">
