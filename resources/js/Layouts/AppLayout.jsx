@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePage, router } from '@inertiajs/react';
 
 const groups = [
@@ -49,7 +49,7 @@ function Sidebar({ user, initials, path, collapsed = false, onToggle, onNavigate
                 <span className="finance-brand-mark">₱</span>
                 {!collapsed && <span className="finance-brand-copy"><strong>Financia</strong><span>PERSONAL FINANCE</span></span>}
             </a>
-            {!mobile && <button type="button" className="finance-collapse-button" onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="chevron" size={16} /></button>}
+            {!mobile && <button type="button" className="finance-collapse-button" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="chevron" size={16} /></button>}
         </div>
 
         {!collapsed && <label className="finance-sidebar-search">
@@ -95,16 +95,25 @@ export default function AppLayout({ children }) {
     const initials = (user?.name || 'User').split(' ').map((name) => name[0]).slice(0, 2).join('').toUpperCase();
     const closeMobile = () => setMobileOpen(false);
 
+    useEffect(() => {
+        if (!mobileOpen) return undefined;
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') closeMobile();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [mobileOpen]);
+
     return <div className={`finance-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
         <aside className={`finance-sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Sidebar navigation">
             <Sidebar user={user} initials={initials} path={path} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
         </aside>
         {mobileOpen && <div className="finance-mobile-backdrop" onClick={closeMobile} />}
-        <aside className={`finance-mobile-sidebar ${mobileOpen ? 'open' : ''}`} aria-label="Mobile sidebar navigation">
+        <aside id="finance-mobile-sidebar" className={`finance-mobile-sidebar ${mobileOpen ? 'open' : ''}`} aria-label="Mobile sidebar navigation">
             <Sidebar user={user} initials={initials} path={path} onNavigate={closeMobile} mobile />
         </aside>
         <div className="finance-main-shell">
-            <header className="finance-topbar"><button className="finance-menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle sidebar">☰</button><div className="finance-topbar-title">Personal Finance</div><div className="finance-topbar-actions"><span className="finance-topbar-date">Your money, organized.</span><a href="/account" className="finance-top-avatar" aria-label="Account">{user?.profile_photo_url ? <img src={user.profile_photo_url} alt="Profile" className="h-full w-full rounded-full object-cover" /> : initials}</a></div></header>
+            <header className="finance-topbar"><button className="finance-menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle sidebar" aria-expanded={mobileOpen} aria-controls="finance-mobile-sidebar">☰</button><div className="finance-topbar-title">Personal Finance</div><div className="finance-topbar-actions"><span className="finance-topbar-date">Your money, organized.</span><a href="/account" className="finance-top-avatar" aria-label="Account">{user?.profile_photo_url ? <img src={user.profile_photo_url} alt="Profile" className="h-full w-full rounded-full object-cover" /> : initials}</a></div></header>
             <main className="finance-content">{children}</main>
             <footer className="finance-footer">Personal Finance System <span>·</span> Stay mindful. Spend wisely.</footer>
         </div>

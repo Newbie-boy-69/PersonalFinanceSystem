@@ -197,28 +197,28 @@ export default function Dashboard({ totalIncome = 0, totalExpenses = 0, currentB
                     <p className="text-sm font-medium text-slate-700">No transactions recorded yet.</p>
                     <a href="/transactions/create" className="mt-2 inline-flex text-sm font-semibold text-emerald-700 hover:text-emerald-800">Add your first transaction <span className="ml-1" aria-hidden="true">→</span></a>
                 </div> : <>
-                    <div className="mt-6 hidden grid-cols-[minmax(0,1.5fr)_minmax(110px,.9fr)_minmax(110px,.8fr)_minmax(125px,.8fr)] gap-4 border-b border-slate-100 px-4 pb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 md:grid">
+                    <div className="mt-6 hidden grid-cols-[minmax(0,1.5fr)_minmax(110px,.9fr)_minmax(110px,.8fr)_minmax(125px,.8fr)] gap-4 border-b border-slate-100 px-4 pb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 lg:grid">
                         <span>Transaction</span><span>Category</span><span>Date</span><span className="text-right">Amount</span>
                     </div>
                     <div className="mt-3 grid min-w-0 gap-2">
                         {recentTransactions.map((transaction) => {
                             const income = transaction.type === 'income';
                             const dateLabel = formatTransactionDate(transaction.transaction_date);
-                            return <a key={transaction.id} href={`/transactions/${transaction.id}/edit`} aria-label={`Edit ${transaction.title}`} className="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 rounded-xl border border-slate-100 bg-white px-3.5 py-3 transition-colors hover:border-emerald-200 hover:bg-emerald-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 md:grid-cols-[minmax(0,1.5fr)_minmax(110px,.9fr)_minmax(110px,.8fr)_minmax(125px,.8fr)] md:gap-4 md:px-4">
+                            return <a key={transaction.id} href={`/transactions/${transaction.id}/edit`} aria-label={`Edit ${transaction.title}`} className="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 rounded-xl border border-slate-100 bg-white px-3.5 py-3 transition-colors hover:border-emerald-200 hover:bg-emerald-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(110px,.9fr)_minmax(110px,.8fr)_minmax(125px,.8fr)] lg:gap-4 lg:px-4">
                                 <span className="flex min-w-0 items-center gap-3">
                                     <span className={`grid h-9 w-9 flex-none place-items-center rounded-xl ${income ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{income ? <><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></> : <><path d="M12 5v14" /><path d="m18 13-6 6-6-6" /></>}</svg>
                                     </span>
                                     <span className="min-w-0">
-                                        <span className="block truncate text-sm font-semibold text-slate-800 group-hover:text-slate-950">{transaction.title}</span>
+                                        <span className="block break-words text-sm font-semibold text-slate-800 group-hover:text-slate-950">{transaction.title}</span>
                                         <span className={`mt-0.5 block text-xs font-medium ${income ? 'text-emerald-700' : 'text-rose-700'}`}>{income ? 'Income' : 'Expense'}</span>
                                     </span>
                                 </span>
-                                <span className="hidden min-w-0 truncate text-sm text-slate-600 md:block">{transaction.category || 'Uncategorized'}</span>
-                                <time dateTime={transaction.transaction_date} className="hidden text-sm text-slate-500 md:block">{dateLabel}</time>
+                                <span className="hidden min-w-0 truncate text-sm text-slate-600 lg:block">{transaction.category || 'Uncategorized'}</span>
+                                <time dateTime={transaction.transaction_date} className="hidden text-sm text-slate-500 lg:block">{dateLabel}</time>
                                     <span className={`min-w-0 break-words text-right text-sm font-bold tabular-nums ${income ? 'text-emerald-700' : 'text-rose-700'}`}>{income ? '+' : '−'}{formatCurrency(transaction.amount)}</span>
-                                <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-slate-500 md:hidden">
-                                    <span className="max-w-[70%] truncate">{transaction.category || 'Uncategorized'}</span><span aria-hidden="true">·</span><time dateTime={transaction.transaction_date}>{dateLabel}</time>
+                                <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-slate-500 lg:hidden">
+                                    <span className="max-w-[70%] break-words">{transaction.category || 'Uncategorized'}</span><span aria-hidden="true">·</span><time dateTime={transaction.transaction_date}>{dateLabel}</time>
                                 </span>
                             </a>;
                         })}
