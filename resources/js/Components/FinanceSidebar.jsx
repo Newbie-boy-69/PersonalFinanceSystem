@@ -57,12 +57,15 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     const [query, setQuery] = useState('');
     const [flyout, setFlyout] = useState(null);
     const [flyoutPositionStyle, setFlyoutPositionStyle] = useState({ top: 0, left: 84 });
+    const [touchArmed, setTouchArmed] = useState(false);
     const mainRef = useRef(null);
+    const railRef = useRef(null);
     const searchRef = useRef(null);
     const highlightRef = useRef(null);
     const flyoutRef = useRef(null);
     const flyoutCloseTimerRef = useRef(null);
     const touchGestureRef = useRef(null);
+    const touchTapContextRef = useRef(null);
     const swallowNextTouchClickRef = useRef(false);
     const activationPointerTypeRef = useRef(null);
     const allItems = navigationGroups.flatMap((group) => group.items);
@@ -118,7 +121,10 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
                 event.preventDefault();
                 toggleSidebar();
             }
-            if (event.key === 'Escape' && flyout) closeFlyout(true);
+            if (event.key === 'Escape' && flyout) {
+                if (touchGestureRef.current) cancelTouchGesture();
+                else closeFlyout(true);
+            }
         };
         window.addEventListener('keydown', handleShortcut);
         return () => window.removeEventListener('keydown', handleShortcut);
@@ -159,9 +165,11 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
         };
     }, [activeItem?.href, open, query, user?.id]);
 
-    const handleDockMove = (event) => {
-        if (event.pointerType !== 'mouse' || open) return;
-        const centerY = event.clientY;
+    const applyDockEffect = (centerY) => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            resetDock();
+            return;
+        }
         mainRef.current?.querySelectorAll('[data-pfs-sidebar-action="true"]').forEach((element) => {
             const distance = Math.abs(element.getBoundingClientRect().top + element.offsetHeight / 2 - centerY);
             const scale = distance < 108 ? 1 + 0.32 * Math.cos((distance / 108) * Math.PI / 2) ** 2 : 1;
@@ -171,12 +179,44 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
         });
     };
 
+    const handleDockMove = (event) => {
+        if (event.pointerType !== 'mouse' || open) return;
+        applyDockEffect(event.clientY);
+    };
+
     const resetDock = () => {
         mainRef.current?.querySelectorAll('[data-pfs-sidebar-action="true"]').forEach((element) => {
             element.style.removeProperty('--dock-scale');
             element.style.removeProperty('--dock-offset');
         });
     };
+
+    useEffect(() => {
+        if (!flyout) return undefined;
+        const handleOutsidePointerDown = (event) => {
+            if (flyoutRef.current?.contains(event.target) || flyout.anchor?.contains(event.target)) return;
+            closeFlyout();
+        };
+        const handleScroll = () => {
+            closeFlyout();
+            resetDock();
+        };
+        document.addEventListener('pointerdown', handleOutsidePointerDown, true);
+        window.addEventListener('scroll', handleScroll, true);
+        return () => {
+            document.removeEventListener('pointerdown', handleOutsidePointerDown, true);
+            window.removeEventListener('scroll', handleScroll, true);
+        };
+    }, [flyout]);
+
+    useEffect(() => {
+        const handleTouchMove = (event) => {
+            const gesture = touchGestureRef.current;
+            if (gesture?.mode === 'select') event.preventDefault();
+        };
+        document.addEventListener('touchmove', handleTouchMove, { passive: false });
+        return () => document.removeEventListener('touchmove', handleTouchMove);
+    }, []);
 
     const nearestAction = (clientY) => {
         const elements = [...(mainRef.current?.querySelectorAll('[data-pfs-sidebar-action="true"]') || [])];
@@ -188,30 +228,37 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     };
 
     const startTouchGesture = (event) => {
-        if (open) return;
+        if (open || !event.isPrimary) return;
         swallowNextTouchClickRef.current = false;
         activationPointerTypeRef.current = event.pointerType;
-        if (event.pointerType !== 'touch') return;
+        if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
         const main = mainRef.current;
         if (!main) return;
-        const targetAction = event.target.closest?.('[data-pfs-sidebar-action="true"]');
         const gesture = {
             pointerId: event.pointerId,
             startY: event.clientY,
             lastY: event.clientY,
-            startScrollTop: main.scrollTop,
             mode: 'pending',
             timer: null,
+            captureTarget: event.currentTarget,
+            initialFlyoutId: flyout?.item.id ?? null,
+            selectedItemId: null,
         };
         touchGestureRef.current = gesture;
-        if (targetAction) {
-            gesture.timer = window.setTimeout(() => {
-                if (touchGestureRef.current !== gesture) return;
-                gesture.mode = 'select';
-                const item = JSON.parse(targetAction.dataset.pfsItem || '{}');
-                showFlyout(item, targetAction);
-            }, 260);
-        }
+        gesture.timer = window.setTimeout(() => {
+            if (touchGestureRef.current !== gesture) return;
+            gesture.mode = 'select';
+            setTouchArmed(true);
+            try { gesture.captureTarget.setPointerCapture(gesture.pointerId); } catch { /* The pointer may already have been canceled. */ }
+            navigator.vibrate?.(8);
+            const element = nearestAction(gesture.lastY);
+            if (element) {
+                const item = JSON.parse(element.dataset.pfsItem || '{}');
+                gesture.selectedItemId = item.id;
+                applyDockEffect(gesture.lastY);
+                showFlyout(item, element);
+            }
+        }, 200);
     };
 
     const moveTouchGesture = (event) => {
@@ -222,14 +269,17 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
             if (gesture.timer) window.clearTimeout(gesture.timer);
             gesture.mode = 'scroll';
         }
-        if (gesture.mode === 'scroll') {
-            if (mainRef.current) mainRef.current.scrollTop = gesture.startScrollTop - delta;
-            gesture.lastY = event.clientY;
-        } else if (gesture.mode === 'select') {
+        gesture.lastY = event.clientY;
+        if (gesture.mode === 'select') {
+            applyDockEffect(event.clientY);
             const element = nearestAction(event.clientY);
             if (element) {
                 const item = JSON.parse(element.dataset.pfsItem || '{}');
-                if (flyout?.item.id !== item.id) showFlyout(item, element);
+                if (flyout?.item.id !== item.id) {
+                    gesture.selectedItemId = item.id;
+                    navigator.vibrate?.(8);
+                    showFlyout(item, element);
+                }
             }
         }
     };
@@ -237,7 +287,7 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     const endTouchGesture = (event) => {
         const gesture = touchGestureRef.current;
         if (!gesture || event.pointerId !== gesture.pointerId) {
-            if (event.pointerType === 'touch') window.setTimeout(() => { activationPointerTypeRef.current = null; }, 1000);
+            if (event.pointerType === 'touch' || event.pointerType === 'pen') window.setTimeout(() => { activationPointerTypeRef.current = null; }, 1000);
             return;
         }
         if (gesture.timer) window.clearTimeout(gesture.timer);
@@ -245,6 +295,14 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
             swallowNextTouchClickRef.current = true;
             window.setTimeout(() => { swallowNextTouchClickRef.current = false; }, 1000);
         }
+        if (gesture.mode === 'select') {
+            setTouchArmed(false);
+            resetDock();
+            if (flyout?.anchor) setFlyoutPositionStyle(flyoutPosition(flyout.anchor));
+        }
+        touchTapContextRef.current = gesture.mode === 'select'
+            ? { itemId: gesture.selectedItemId }
+            : gesture.mode === 'scroll' ? null : { itemId: gesture.initialFlyoutId };
         touchGestureRef.current = null;
         window.setTimeout(() => { activationPointerTypeRef.current = null; }, 1000);
     };
@@ -252,8 +310,12 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     const cancelTouchGesture = () => {
         if (touchGestureRef.current?.timer) window.clearTimeout(touchGestureRef.current.timer);
         touchGestureRef.current = null;
+        touchTapContextRef.current = null;
+        setTouchArmed(false);
         swallowNextTouchClickRef.current = false;
         activationPointerTypeRef.current = null;
+        closeFlyout();
+        resetDock();
     };
 
     const onTouchActionClick = (event, item) => {
@@ -312,11 +374,18 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
                 onClick={(event) => {
                     const pointerType = event.nativeEvent.detail === 0 ? 'keyboard' : event.nativeEvent.pointerType || activationPointerTypeRef.current;
                     activationPointerTypeRef.current = null;
-                    if (pointerType === 'touch') {
+                    if (pointerType === 'touch' || pointerType === 'pen') {
+                        const tapContext = touchTapContextRef.current;
+                        touchTapContextRef.current = null;
+                        if (tapContext?.itemId === item.id) {
+                            closeFlyout();
+                            return;
+                        }
                         event.preventDefault();
                         showFlyout(item, event.currentTarget);
                         return;
                     }
+                    touchTapContextRef.current = null;
                     closeFlyout();
                 }}
             >{contents}</Link>;
@@ -361,7 +430,8 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
 
     return <>
         <aside
-            className={`pfs-sidebar ${open ? 'is-open' : ''}`}
+            ref={railRef}
+            className={`pfs-sidebar ${open ? 'is-open' : ''} ${touchArmed ? 'is-touch-armed' : ''}`}
             aria-label="Personal Finance System navigation"
             onClickCapture={suppressSlideClick}
             onPointerMove={(event) => { if (event.pointerType === 'mouse') handleDockMove(event); else moveTouchGesture(event); }}
