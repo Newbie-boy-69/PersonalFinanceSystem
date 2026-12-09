@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useForm, Link, usePage } from '@inertiajs/react';
 import { useState, useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
+import { useTheme } from '../Components/ThemeProvider';
 
 Chart.register(...registerables);
 
@@ -186,12 +187,23 @@ const formatSampleCurrency = (amount) => `₱${Number(amount).toLocaleString('en
 
 function SampleIncomeExpenseChart({ reduced }) {
     const canvasRef = useRef(null);
+    const { resolvedTheme } = useTheme();
 
     useEffect(() => {
         if (!canvasRef.current) return undefined;
 
         const mobileQuery = window.matchMedia('(max-width: 639px)');
         let chart;
+        const getThemeToken = (name, fallback) =>
+            getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+        const chartTheme = {
+            success: getThemeToken('--theme-success', resolvedTheme === 'dark' ? '#5cdbac' : '#059669'),
+            danger: getThemeToken('--theme-danger', resolvedTheme === 'dark' ? '#ff9290' : '#c2414b'),
+            muted: getThemeToken('--theme-muted', resolvedTheme === 'dark' ? '#bac7cd' : '#7c8798'),
+            surface: getThemeToken('--theme-surface', resolvedTheme === 'dark' ? '#202b33' : '#ffffff'),
+            text: getThemeToken('--theme-text', resolvedTheme === 'dark' ? '#edf3f5' : '#172033'),
+            border: getThemeToken('--theme-border', resolvedTheme === 'dark' ? '#3b4a54' : '#dfe5e9'),
+        };
 
         const createChart = () => {
             const isMobile = mobileQuery.matches;
@@ -199,28 +211,28 @@ function SampleIncomeExpenseChart({ reduced }) {
                 {
                     label: 'Income',
                     data: SAMPLE_INCOME,
-                    borderColor: '#3b82f6',
-                    backgroundColor: '#3b82f6',
+                    borderColor: chartTheme.success,
+                    backgroundColor: chartTheme.success,
                     borderWidth: 3,
                     pointRadius: 4,
                     pointHoverRadius: 6,
                     pointBorderWidth: 2,
-                    pointBackgroundColor: '#ffffff',
-                    pointBorderColor: '#3b82f6',
+                    pointBackgroundColor: chartTheme.surface,
+                    pointBorderColor: chartTheme.success,
                     tension: 0.38,
                     cubicInterpolationMode: 'monotone',
                 },
                 {
                     label: 'Expenses',
                     data: SAMPLE_EXPENSES,
-                    borderColor: '#8b5cf6',
-                    backgroundColor: '#8b5cf6',
+                    borderColor: chartTheme.danger,
+                    backgroundColor: chartTheme.danger,
                     borderWidth: 3,
                     pointRadius: 4,
                     pointHoverRadius: 6,
                     pointBorderWidth: 2,
-                    pointBackgroundColor: '#ffffff',
-                    pointBorderColor: '#8b5cf6',
+                    pointBackgroundColor: chartTheme.surface,
+                    pointBorderColor: chartTheme.danger,
                     tension: 0.38,
                     cubicInterpolationMode: 'monotone',
                 },
@@ -249,6 +261,11 @@ function SampleIncomeExpenseChart({ reduced }) {
                     plugins: {
                         legend: { display: false },
                         tooltip: {
+                            backgroundColor: chartTheme.surface,
+                            titleColor: chartTheme.text,
+                            bodyColor: chartTheme.text,
+                            borderColor: chartTheme.border,
+                            borderWidth: 1,
                             callbacks: {
                                 label: (context) => `${context.dataset.label}: ${formatSampleCurrency(context.parsed.y)}`,
                             },
@@ -258,7 +275,7 @@ function SampleIncomeExpenseChart({ reduced }) {
                         x: {
                             grid: { display: false },
                             ticks: {
-                                color: '#64748b',
+                                color: chartTheme.muted,
                                 maxRotation: 0,
                                 autoSkip: false,
                                 font: { family: 'Instrument Sans, sans-serif', size: 11 },
@@ -274,12 +291,12 @@ function SampleIncomeExpenseChart({ reduced }) {
                             max: 70000,
                             ticks: {
                                 stepSize: 10000,
-                                color: '#64748b',
+                                color: chartTheme.muted,
                                 padding: 8,
                                 font: { family: 'Instrument Sans, sans-serif', size: 11 },
                                 callback: (value) => value === 0 ? '₱0' : `₱${value / 1000}k`,
                             },
-                            grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                            grid: { color: chartTheme.border },
                             border: { display: false },
                         },
                     },
@@ -299,7 +316,7 @@ function SampleIncomeExpenseChart({ reduced }) {
             mobileQuery.removeEventListener('change', handleBreakpointChange);
             chart?.destroy();
         };
-    }, [reduced]);
+    }, [reduced, resolvedTheme]);
 
     return <canvas ref={canvasRef} role="img" aria-label="Chart comparing sample income and expenses from July through December" />;
 }
@@ -543,10 +560,13 @@ function LoginForm() {
 }
 
 export default function Welcome({ loginOpen = false }) {
+    const { resolvedTheme } = useTheme();
     const reduced = useReducedMotion();
     const [showLogin, setShowLogin] = useState(loginOpen);
     const showLoginRef = useRef(showLogin);
     const reducedMotionRef = useRef(reduced);
+    const loginPanelRef = useRef(null);
+    const landingSectionRef = useRef(null);
     const [stageTransition, setStageTransition] = useState({ active: 0, from: null, direction: 1, phase: 'steady' });
     showLoginRef.current = showLogin;
     reducedMotionRef.current = reduced;
@@ -565,14 +585,20 @@ export default function Welcome({ loginOpen = false }) {
         return index > active ? 'hidden-below' : 'hidden-above';
     };
 
+    const headlinePrimaryColor = resolvedTheme === 'dark'
+        ? 'var(--theme-text)'
+        : '#10243a';
+    const headlineAccentColor = resolvedTheme === 'dark'
+        ? 'var(--theme-success)'
+        : '#0f9f76';
     const headlineWords = [
-        { text: 'Your ', color: '#10243a' },
-        { text: 'money ', color: '#10243a' },
-        { text: 'matters. ', color: '#10243a' },
-        { text: 'Make ', color: '#0f9f76' },
-        { text: 'every ', color: '#0f9f76' },
-        { text: 'peso ', color: '#0f9f76' },
-        { text: 'count.', color: '#0f9f76' },
+        { text: 'Your ', color: headlinePrimaryColor },
+        { text: 'money ', color: headlinePrimaryColor },
+        { text: 'matters. ', color: headlinePrimaryColor },
+        { text: 'Make ', color: headlineAccentColor },
+        { text: 'every ', color: headlineAccentColor },
+        { text: 'peso ', color: headlineAccentColor },
+        { text: 'count.', color: headlineAccentColor },
     ];
 
     // Browser Back changes the same visibility state as the panel controls.
@@ -601,6 +627,12 @@ export default function Welcome({ loginOpen = false }) {
     const handleBackToWelcome = () => {
         setShowLogin(false);
     };
+
+    useEffect(() => {
+        if (!showLogin && loginPanelRef.current?.contains(document.activeElement)) {
+            landingSectionRef.current?.focus();
+        }
+    }, [showLogin]);
 
     useEffect(() => {
         const stages = Array.from(document.querySelectorAll('[data-landing-stage]'));
@@ -824,7 +856,7 @@ export default function Welcome({ loginOpen = false }) {
     }, []);
 
     return (
-        <div className="min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900">
+        <div className="pfs-welcome-page min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900">
             <style jsx global>{`
                 html, body, [data-landing-stage] {
                     scrollbar-width: none;
@@ -998,7 +1030,7 @@ export default function Welcome({ loginOpen = false }) {
             `}</style>
 
             {/* Hero Section */}
-            <section data-landing-stage data-stage-state={getStageTransitionState(0)} className="relative h-screen min-h-screen overflow-x-hidden overflow-y-auto">
+            <section ref={landingSectionRef} tabIndex={-1} data-landing-stage data-stage-state={getStageTransitionState(0)} className="relative h-screen min-h-screen overflow-x-hidden overflow-y-auto">
                 <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#f5f8fc] px-6 py-6 sm:px-10 lg:px-16 xl:px-20">
                     {/* Decorative background blobs */}
                     <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-emerald-200/40 blur-3xl" />
@@ -1178,6 +1210,7 @@ export default function Welcome({ loginOpen = false }) {
 
             {/* Login panel - fixed on the right, visible on every section */}
             <div
+                ref={loginPanelRef}
                 className={`flex items-center justify-center bg-white px-6 py-10 sm:px-8 lg:px-10 login-panel-mobile login-panel-desktop ${showLogin ? 'pointer-events-auto' : 'pointer-events-none'}`}
                 style={{
                     transform: showLogin ? 'translateX(0)' : 'translateX(100%)',
@@ -1185,6 +1218,7 @@ export default function Welcome({ loginOpen = false }) {
                     transition: `transform 0.6s ${EASE_OUT_EXPO}, opacity 0.6s ${EASE_OUT_EXPO}`,
                 }}
                 aria-hidden={!showLogin}
+                inert={!showLogin}
             >
                 <div className="w-full max-w-[430px]">
                     {/* Mobile branding - only on mobile when login is open */}

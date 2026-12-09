@@ -1,5 +1,10 @@
 import { useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import Button from '../../Components/Button';
+import Card from '../../Components/Card';
+import Input from '../../Components/Input';
+import PageHeader from '../../Components/PageHeader';
+import Select from '../../Components/Select';
 
 export default function Create({ categories }) {
     const today = new Date().toLocaleDateString('en-CA');
@@ -32,173 +37,130 @@ export default function Create({ categories }) {
 
     return (
         <AppLayout>
-            <div>
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-800">
-                        Add New Transaction
-                    </h1>
-                    <p className="text-gray-500 mt-2">
-                        Record your income or expenses.
-                    </p>
-                </div>
+            <div className="mx-auto max-w-4xl space-y-6">
+                <PageHeader
+                    title="Add New Transaction"
+                    description="Record your income or expenses."
+                    className="mb-0"
+                    action={
+                        <Button href="/transactions" variant="secondary">
+                            ← Back to Transactions
+                        </Button>
+                    }
+                />
 
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <Card as="section" padding="lg" className="w-full">
+                    <Card.Header
+                        title="Transaction details"
+                        subtitle="Add the details for this income or expense."
+                    />
 
-                    <a
-                        href="/transactions"
-                        className="text-blue-600 hover:text-blue-800 font-semibold"
-                    >
-                        ← Back to Transactions
-                    </a>
-
-                    <hr className="my-6 border-gray-200" />
-
-                    <form onSubmit={handleSubmit}>
-
-                        {/* Transaction Title */}
-                        <div className="mb-5">
-                            <label htmlFor="title" className="block font-semibold text-gray-700 mb-2">
-                                Transaction Title
-                            </label>
-
-                            <input
-                                type="text"
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                            <Input
                                 id="title"
+                                label="Transaction Title"
+                                type="text"
                                 value={data.title}
                                 onChange={(e) => setData('title', e.target.value)}
                                 placeholder="e.g. Monthly Allowance"
                                 required
-                                className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                error={errors.title}
                             />
 
-                            {errors.title && (
-                                <p className="text-red-600 text-sm mt-2">{errors.title}</p>
-                            )}
-                        </div>
-
-                        {/* Transaction Type */}
-                        <div className="mb-5">
-                            <label htmlFor="type" className="block font-semibold text-gray-700 mb-2">
-                                Transaction Type
-                            </label>
-
-                            <select
+                            <Select
                                 id="type"
+                                label="Transaction Type"
                                 value={data.type}
                                 onChange={handleTypeChange}
                                 required
-                                className="w-full border border-gray-300 rounded-lg px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                error={errors.type}
+                                placeholder=""
                             >
                                 <option value="">Select Type</option>
                                 <option value="income">Income</option>
                                 <option value="expense">Expense</option>
-                            </select>
+                            </Select>
 
-                            {errors.type && (
-                                <p className="text-red-600 text-sm mt-2">{errors.type}</p>
-                            )}
-                        </div>
-
-                        {/* Amount */}
-                        <div className="mb-5">
-                            <label htmlFor="amount" className="block font-semibold text-gray-700 mb-2">
-                                Amount (₱)
-                            </label>
-
-                            <input
-                                type="number"
+                            <Input
                                 id="amount"
+                                label="Amount (₱)"
+                                type="number"
                                 step="0.01"
                                 min="0.01"
                                 value={data.amount}
                                 onChange={(e) => setData('amount', e.target.value)}
                                 placeholder="0.00"
                                 required
-                                className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                error={errors.amount}
                             />
 
-                            {errors.amount && (
-                                <p className="text-red-600 text-sm mt-2">{errors.amount}</p>
-                            )}
-                        </div>
-
-                        {/* Category */}
-                        <div className="mb-5">
-                            <label htmlFor="category_id" className="block font-semibold text-gray-700 mb-2">
-                                Category
-                            </label>
-
-                            <select
+                            <Select
                                 id="category_id"
+                                label="Category"
                                 value={data.category_id}
                                 onChange={(e) => setData('category_id', e.target.value)}
                                 disabled={!data.type}
-                                className="w-full border border-gray-300 rounded-lg px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                                error={errors.category_id}
+                                placeholder="No Category"
                             >
-                                <option value="">No Category</option>
-
                                 {filteredCategories.map((category) => (
                                     <option key={category.id} value={category.id}>
                                         {category.name} ({category.type.charAt(0).toUpperCase() + category.type.slice(1)})
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
 
-                            {errors.category_id && (
-                                <p className="text-red-600 text-sm mt-2">{errors.category_id}</p>
-                            )}
-                        </div>
-
-                        {/* Transaction Date */}
-                        <div className="mb-5">
-                            <label htmlFor="transaction_date" className="block font-semibold text-gray-700 mb-2">
-                                Transaction Date
-                            </label>
-
-                            <input
-                                type="date"
+                            <Input
                                 id="transaction_date"
+                                label="Transaction Date"
+                                type="date"
                                 value={data.transaction_date}
                                 onChange={(e) => setData('transaction_date', e.target.value)}
                                 required
-                                className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                error={errors.transaction_date}
                             />
 
-                            {errors.transaction_date && (
-                                <p className="text-red-600 text-sm mt-2">{errors.transaction_date}</p>
-                            )}
+                            <div className="space-y-1.5 md:col-span-2">
+                                <label
+                                    htmlFor="description"
+                                    className="block text-sm font-semibold text-slate-700"
+                                >
+                                    Description (Optional)
+                                </label>
+                                <textarea
+                                    id="description"
+                                    rows="4"
+                                    value={data.description}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    placeholder="Add additional details..."
+                                    aria-invalid={errors.description ? 'true' : 'false'}
+                                    aria-describedby={errors.description ? 'description-error' : undefined}
+                                    className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition-colors placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-0 ${
+                                        errors.description
+                                            ? 'border-rose-300 focus:border-rose-600 focus:ring-rose-100'
+                                            : 'border-slate-300 focus:border-teal-700 focus:ring-teal-100'
+                                    }`}
+                                />
+                                {errors.description && (
+                                    <p
+                                        id="description-error"
+                                        className="mt-1 text-xs font-medium text-rose-600"
+                                        role="alert"
+                                    >
+                                        {errors.description}
+                                    </p>
+                                )}
+                            </div>
                         </div>
 
-                        {/* Description */}
-                        <div className="mb-6">
-                            <label htmlFor="description" className="block font-semibold text-gray-700 mb-2">
-                                Description (Optional)
-                            </label>
-
-                            <textarea
-                                id="description"
-                                rows="4"
-                                value={data.description}
-                                onChange={(e) => setData('description', e.target.value)}
-                                placeholder="Add additional details..."
-                                className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-
-                            {errors.description && (
-                                <p className="text-red-600 text-sm mt-2">{errors.description}</p>
-                            )}
+                        <div className="flex justify-end border-t border-slate-100 pt-5">
+                            <Button type="submit" loading={processing}>
+                                {processing ? 'Saving...' : 'Save Transaction'}
+                            </Button>
                         </div>
-
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold px-5 py-3 rounded-lg transition"
-                        >
-                            {processing ? 'Saving...' : 'Save Transaction'}
-                        </button>
-
                     </form>
-                </div>
+                </Card>
             </div>
         </AppLayout>
     );

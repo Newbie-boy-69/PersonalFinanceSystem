@@ -25,7 +25,7 @@ export default function Register() {
             </p>
 
             {Object.keys(errors).length > 0 && (
-                <div className="bg-red-100 text-red-800 p-3 rounded-lg mb-5 text-sm">
+                <div className="bg-red-100 text-red-800 p-3 rounded-lg mb-5 text-sm" role="alert" aria-atomic="true">
                     {Object.values(errors).map((error, index) => (
                         <p key={index}>{error}</p>
                     ))}
@@ -33,11 +33,12 @@ export default function Register() {
             )}
 
             <form onSubmit={submit}>
-                <label className="block font-bold text-slate-700 text-sm mb-2">
+                <label htmlFor="register-name" className="block font-bold text-slate-700 text-sm mb-2">
                     Full Name
                 </label>
 
                 <input
+                    id="register-name"
                     type="text"
                     value={data.name}
                     onChange={(e) => setData('name', e.target.value)}
@@ -47,11 +48,12 @@ export default function Register() {
                     className="w-full p-3 border border-slate-300 rounded-lg mb-[18px] text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
 
-                <label className="block font-bold text-slate-700 text-sm mb-2">
+                <label htmlFor="register-email" className="block font-bold text-slate-700 text-sm mb-2">
                     Email Address
                 </label>
 
                 <input
+                    id="register-email"
                     type="email"
                     value={data.email}
                     onChange={(e) => setData('email', e.target.value)}
@@ -61,11 +63,12 @@ export default function Register() {
                     className="w-full p-3 border border-slate-300 rounded-lg mb-[18px] text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
 
-                <label className="block font-bold text-slate-700 text-sm mb-2">
+                <label htmlFor="register-password" className="block font-bold text-slate-700 text-sm mb-2">
                     Password
                 </label>
 
                 <input
+                    id="register-password"
                     type="password"
                     value={data.password}
                     onChange={(e) => setData('password', e.target.value)}
@@ -75,11 +78,12 @@ export default function Register() {
                     className="w-full p-3 border border-slate-300 rounded-lg mb-[18px] text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
 
-                <label className="block font-bold text-slate-700 text-sm mb-2">
+                <label htmlFor="register-password-confirmation" className="block font-bold text-slate-700 text-sm mb-2">
                     Confirm Password
                 </label>
 
                 <input
+                    id="register-password-confirmation"
                     type="password"
                     value={data.password_confirmation}
                     onChange={(e) => setData('password_confirmation', e.target.value)}
