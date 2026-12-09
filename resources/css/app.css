@@ -297,3 +297,4 @@ body { background:var(--finance-bg); color:var(--finance-ink); }
 @media(prefers-reduced-motion:reduce) {
     body,.pfs-sidebar,.pfs-sidebar-main,.pfs-sidebar-toggle,.pfs-sidebar-action,.pfs-sidebar-link,.pfs-sidebar-flyout,.finance-topbar,.finance-footer { transition-duration:.01ms !important; }
 }
+.pfs-sidebar-action.is-theme-action { min-height:44px; }

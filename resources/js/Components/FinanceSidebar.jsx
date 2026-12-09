@@ -232,9 +232,9 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     };
 
     const startTouchGesture = (event) => {
-        if (open || !event.isPrimary) return;
         swallowNextTouchClickRef.current = false;
         activationPointerTypeRef.current = event.pointerType;
+        if (open || !event.isPrimary) return;
         if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
         const main = mainRef.current;
         if (!main) return;
@@ -297,7 +297,6 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
         if (gesture.timer) window.clearTimeout(gesture.timer);
         if (gesture.mode === 'select' || gesture.mode === 'scroll') {
             swallowNextTouchClickRef.current = true;
-            window.setTimeout(() => { swallowNextTouchClickRef.current = false; }, 1000);
         }
         if (gesture.mode === 'select') {
             setTouchArmed(false);
@@ -305,8 +304,8 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
             if (flyout?.anchor) setFlyoutPositionStyle(flyoutPosition(flyout.anchor));
         }
         touchTapContextRef.current = gesture.mode === 'select'
-            ? { itemId: gesture.selectedItemId }
-            : gesture.mode === 'scroll' ? null : { itemId: gesture.initialFlyoutId };
+            ? { itemId: gesture.selectedItemId, gestureMode: gesture.mode }
+            : gesture.mode === 'scroll' ? null : { itemId: gesture.initialFlyoutId, gestureMode: gesture.mode };
         touchGestureRef.current = null;
         window.setTimeout(() => { activationPointerTypeRef.current = null; }, 1000);
     };
@@ -335,14 +334,15 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
         event.stopPropagation();
     };
 
-    const handleFlyoutAction = (item) => {
+    const handleFlyoutAction = (item, event) => {
         if (item.id === 'search') {
             openSearch();
         } else if (item.id === 'logout') {
             closeFlyout();
             router.post('/logout');
         } else if (item.id === 'theme') {
-            closeFlyout();
+            const pointerType = event?.nativeEvent?.pointerType;
+            if (pointerType !== 'touch' && pointerType !== 'pen') closeFlyout();
             toggleResolvedTheme();
         }
     };
@@ -350,7 +350,7 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     const renderClosedAction = (item) => {
         if (item.id === 'theme') item = { ...item, label: `Theme: ${resolvedTheme === 'dark' ? 'Dark' : 'Light'}` };
         const active = activeItem?.id === item.id;
-        const className = `pfs-sidebar-action ${flyout?.item.id === item.id ? 'is-flyout-open' : ''} ${active ? 'is-active' : ''}`;
+        const className = `pfs-sidebar-action ${item.id === 'theme' ? 'is-theme-action' : ''} ${flyout?.item.id === item.id ? 'is-flyout-open' : ''} ${active ? 'is-active' : ''}`;
         const contents = <><span className="pfs-sidebar-icon">{item.id === 'theme' ? <ThemeIcon theme={resolvedTheme} /> : <Icon name={item.icon} />}</span>{active && <span className="pfs-sidebar-current-dot" aria-hidden="true" />}</>;
         const sharedProps = {
             key: item.id,
@@ -403,7 +403,7 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
         return <button
             {...sharedProps}
             type="button"
-            className={`pfs-sidebar-action ${flyout?.item.id === item.id ? 'is-flyout-open' : ''} ${activeItem?.id === item.id ? 'is-active' : ''}`}
+            className={`pfs-sidebar-action ${item.id === 'theme' ? 'is-theme-action' : ''} ${flyout?.item.id === item.id ? 'is-flyout-open' : ''} ${activeItem?.id === item.id ? 'is-active' : ''}`}
             onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -420,14 +420,20 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
                 }
             }}
             onClick={(event) => {
-                if (item.id === 'theme' && event.nativeEvent.pointerType !== 'touch' && event.nativeEvent.pointerType !== 'pen' && activationPointerTypeRef.current !== 'touch' && activationPointerTypeRef.current !== 'pen') {
+                if (item.id === 'theme') {
+                    const isTouchActivation = event.nativeEvent.pointerType === 'touch'
+                        || event.nativeEvent.pointerType === 'pen'
+                        || activationPointerTypeRef.current === 'touch'
+                        || activationPointerTypeRef.current === 'pen';
+                    const touchContext = touchTapContextRef.current;
+                    touchTapContextRef.current = null;
+                    if (isTouchActivation && touchContext?.gestureMode === 'select') {
+                        showFlyout(item, event.currentTarget);
+                        activationPointerTypeRef.current = null;
+                        return;
+                    }
                     activationPointerTypeRef.current = null;
                     toggleResolvedTheme();
-                    return;
-                }
-                if (item.id === 'theme') {
-                    activationPointerTypeRef.current = null;
-                    showFlyout(item, event.currentTarget);
                     return;
                 }
                 onTouchActionClick(event, item);
@@ -452,6 +458,10 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
             {active && <span className="pfs-sidebar-current-dot" aria-hidden="true" />}
         </Link>;
     };
+
+    const flyoutLabel = flyout?.item.id === 'theme'
+        ? `Theme: ${resolvedTheme === 'dark' ? 'Dark' : 'Light'}`
+        : flyout?.item.label;
 
     return <>
         <aside
@@ -522,9 +532,9 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
                 onFocus={clearFlyoutClose}
                 onBlur={(event) => { if (!flyoutRef.current?.contains(event.relatedTarget)) closeFlyoutSoon(); }}
             >
-                {flyout.item.id === 'search' ? <button type="button" onClick={() => handleFlyoutAction(flyout.item)}>{flyout.item.label}</button>
-                    : flyout.item.id === 'logout' || flyout.item.id === 'theme' ? <button type="button" onClick={() => handleFlyoutAction(flyout.item)}>{flyout.item.label}</button>
-                        : <Link href={flyout.item.href} onClick={() => closeFlyout()}>{flyout.item.label}</Link>}
+                {flyout.item.id === 'search' ? <button type="button" onClick={(event) => handleFlyoutAction(flyout.item, event)}>{flyoutLabel}</button>
+                    : flyout.item.id === 'logout' || flyout.item.id === 'theme' ? <button type="button" onClick={(event) => handleFlyoutAction(flyout.item, event)}>{flyoutLabel}</button>
+                        : <Link href={flyout.item.href} onClick={() => closeFlyout()}>{flyoutLabel}</Link>}
             </div>,
             document.body,
         )}
