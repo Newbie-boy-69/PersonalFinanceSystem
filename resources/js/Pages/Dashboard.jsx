@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { usePage } from '@inertiajs/react';
 import { buildCashFlowSeries, cashFlowChartHoverEvents, getSelectedCashFlowIndex } from '../lib/cashFlow';
+import { useTheme } from '../Components/ThemeProvider';
 
 Chart.register(...registerables);
 
@@ -10,6 +11,7 @@ const formatCurrency = (amount) => new Intl.NumberFormat('en-PH', { style: 'curr
 const compactCurrency = (amount) => new Intl.NumberFormat('en-PH', {
     style: 'currency', currency: 'PHP', notation: 'compact', maximumFractionDigits: 1,
 }).format(Number(amount || 0));
+const themeToken = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
 const formatTransactionDate = (value) => {
     const [year, month, day] = String(value || '').slice(0, 10).split('-').map(Number);
@@ -18,6 +20,7 @@ const formatTransactionDate = (value) => {
 };
 
 function CashFlowChart({ transactions }) {
+    const { resolvedTheme } = useTheme();
     const canvasRef = useRef(null);
     const chartRef = useRef(null);
     const [view, setView] = useState('monthly');
@@ -36,8 +39,8 @@ function CashFlowChart({ transactions }) {
             data: {
                 labels: series.labels,
                 datasets: [
-                    { label: 'Income', data: series.income, backgroundColor: '#0f9f76', hoverBackgroundColor: '#087c5b', borderRadius: 5, maxBarThickness: 28 },
-                    { label: 'Expenses', data: series.expenses, backgroundColor: '#ef7470', hoverBackgroundColor: '#db5e5a', borderRadius: 5, maxBarThickness: 28 },
+                    { label: 'Income', data: series.income, backgroundColor: themeToken('--color-success', '#087451'), hoverBackgroundColor: '#087c5b', borderRadius: 5, maxBarThickness: 28 },
+                    { label: 'Expenses', data: series.expenses, backgroundColor: themeToken('--color-danger', '#b42335'), hoverBackgroundColor: '#db5e5a', borderRadius: 5, maxBarThickness: 28 },
                 ],
             },
             options: {
@@ -46,16 +49,21 @@ function CashFlowChart({ transactions }) {
                 events: cashFlowChartHoverEvents,
                 interaction: { mode: 'nearest', intersect: true },
                 plugins: {
-                    legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 18, color: '#64748b', font: { family: 'Instrument Sans, sans-serif', size: 12 } } },
+                    legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 18, color: themeToken('--color-muted', '#596873'), font: { family: 'Instrument Sans, sans-serif', size: 12 } } },
                     tooltip: {
+                        backgroundColor: themeToken('--color-surface', '#ffffff'),
+                        titleColor: themeToken('--color-text', '#24313a'),
+                        bodyColor: themeToken('--color-text', '#24313a'),
+                        borderColor: themeToken('--color-border', '#dfe5e9'),
+                        borderWidth: 1,
                         callbacks: {
                             label: (context) => `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`,
                         },
                     },
                 },
                 scales: {
-                    x: { grid: { display: false }, border: { display: false }, ticks: { color: '#64748b', maxRotation: 0, autoSkip: true, maxTicksLimit: view === 'monthly' ? 12 : 8 } },
-                    y: { beginAtZero: true, border: { display: false }, grid: { color: '#eef2f0' }, ticks: { color: '#94a3b8', maxTicksLimit: 5, callback: (value) => compactCurrency(value) } },
+                    x: { grid: { display: false }, border: { display: false }, ticks: { color: themeToken('--color-muted', '#596873'), maxRotation: 0, autoSkip: true, maxTicksLimit: view === 'monthly' ? 12 : 8 } },
+                    y: { beginAtZero: true, border: { display: false }, grid: { color: themeToken('--color-border', '#dfe5e9') }, ticks: { color: themeToken('--color-muted', '#596873'), maxTicksLimit: 5, callback: (value) => compactCurrency(value) } },
                 },
             },
         });
@@ -65,6 +73,34 @@ function CashFlowChart({ transactions }) {
             chartRef.current = null;
         };
     }, [series, view]);
+
+    useEffect(() => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        const active = chart.getActiveElements();
+        const anchor = active[0]?.element?.getCenterPoint?.();
+        const green = themeToken('--color-success', resolvedTheme === 'dark' ? '#5cdbac' : '#087451');
+        const danger = themeToken('--color-danger', resolvedTheme === 'dark' ? '#ff9290' : '#b42335');
+        const tokenText = themeToken('--color-muted', resolvedTheme === 'dark' ? '#bac7cd' : '#596873');
+        const text = themeToken('--color-text', resolvedTheme === 'dark' ? '#edf3f5' : '#24313a');
+        const surface = themeToken('--color-surface', resolvedTheme === 'dark' ? '#202b33' : '#ffffff');
+        const border = themeToken('--color-border', resolvedTheme === 'dark' ? '#3b4a54' : '#dfe5e9');
+        chart.data.datasets[0].backgroundColor = green;
+        chart.data.datasets[0].hoverBackgroundColor = resolvedTheme === 'dark' ? '#38c997' : '#065f46';
+        chart.data.datasets[1].backgroundColor = danger;
+        chart.data.datasets[1].hoverBackgroundColor = resolvedTheme === 'dark' ? '#ffaaa8' : '#a91f2f';
+        chart.options.plugins.legend.labels.color = tokenText;
+        Object.assign(chart.options.plugins.tooltip, { backgroundColor: surface, titleColor: text, bodyColor: text, borderColor: border });
+        chart.options.scales.x.ticks.color = tokenText;
+        chart.options.scales.y.ticks.color = tokenText;
+        chart.options.scales.y.grid.color = border;
+        chart.update('none');
+        if (active.length && anchor) {
+            chart.setActiveElements(active);
+            chart.tooltip?.setActiveElements(active, anchor);
+            chart.draw();
+        }
+    }, [resolvedTheme]);
 
     const selectChartValue = (event) => {
         setSelectedIndex(getSelectedCashFlowIndex(chartRef.current, event.nativeEvent));

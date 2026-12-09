@@ -15,7 +15,7 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen bg-[#f4f7fb] text-slate-900 lg:grid lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="pfs-login-page min-h-screen bg-[#f4f7fb] text-slate-900 lg:grid lg:grid-cols-[1.05fr_0.95fr]">
             {/* Brand panel */}
             <section className="relative hidden min-h-screen overflow-hidden bg-[#101d35] px-12 py-10 text-white lg:flex lg:flex-col xl:px-20">
                 <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />

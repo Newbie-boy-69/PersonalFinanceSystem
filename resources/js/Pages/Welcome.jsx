@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useForm, Link, usePage } from '@inertiajs/react';
 import { useState, useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
+import { useTheme } from '../Components/ThemeProvider';
 
 Chart.register(...registerables);
 
@@ -186,12 +187,19 @@ const formatSampleCurrency = (amount) => `₱${Number(amount).toLocaleString('en
 
 function SampleIncomeExpenseChart({ reduced }) {
     const canvasRef = useRef(null);
+    const chartRef = useRef(null);
+    const { resolvedTheme } = useTheme();
 
     useEffect(() => {
         if (!canvasRef.current) return undefined;
 
         const mobileQuery = window.matchMedia('(max-width: 639px)');
         let chart;
+        const green = () => getComputedStyle(document.documentElement).getPropertyValue('--color-success').trim() || '#087451';
+        const coral = () => getComputedStyle(document.documentElement).getPropertyValue('--color-danger').trim() || '#b42335';
+        const muted = () => getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#596873';
+        const surface = () => getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim() || '#ffffff';
+        const border = () => getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#dfe5e9';
 
         const createChart = () => {
             const isMobile = mobileQuery.matches;
@@ -199,28 +207,28 @@ function SampleIncomeExpenseChart({ reduced }) {
                 {
                     label: 'Income',
                     data: SAMPLE_INCOME,
-                    borderColor: '#3b82f6',
-                    backgroundColor: '#3b82f6',
+                    borderColor: green(),
+                    backgroundColor: green(),
                     borderWidth: 3,
                     pointRadius: 4,
                     pointHoverRadius: 6,
                     pointBorderWidth: 2,
                     pointBackgroundColor: '#ffffff',
-                    pointBorderColor: '#3b82f6',
+                    pointBorderColor: green(),
                     tension: 0.38,
                     cubicInterpolationMode: 'monotone',
                 },
                 {
                     label: 'Expenses',
                     data: SAMPLE_EXPENSES,
-                    borderColor: '#8b5cf6',
-                    backgroundColor: '#8b5cf6',
+                    borderColor: coral(),
+                    backgroundColor: coral(),
                     borderWidth: 3,
                     pointRadius: 4,
                     pointHoverRadius: 6,
                     pointBorderWidth: 2,
                     pointBackgroundColor: '#ffffff',
-                    pointBorderColor: '#8b5cf6',
+                    pointBorderColor: coral(),
                     tension: 0.38,
                     cubicInterpolationMode: 'monotone',
                 },
@@ -258,7 +266,7 @@ function SampleIncomeExpenseChart({ reduced }) {
                         x: {
                             grid: { display: false },
                             ticks: {
-                                color: '#64748b',
+                                color: muted(),
                                 maxRotation: 0,
                                 autoSkip: false,
                                 font: { family: 'Instrument Sans, sans-serif', size: 11 },
@@ -274,17 +282,18 @@ function SampleIncomeExpenseChart({ reduced }) {
                             max: 70000,
                             ticks: {
                                 stepSize: 10000,
-                                color: '#64748b',
+                                color: muted(),
                                 padding: 8,
                                 font: { family: 'Instrument Sans, sans-serif', size: 11 },
                                 callback: (value) => value === 0 ? '₱0' : `₱${value / 1000}k`,
                             },
-                            grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                            grid: { color: border() },
                             border: { display: false },
                         },
                     },
                 },
             });
+            chartRef.current = chart;
         };
 
         const handleBreakpointChange = () => {
@@ -298,8 +307,40 @@ function SampleIncomeExpenseChart({ reduced }) {
         return () => {
             mobileQuery.removeEventListener('change', handleBreakpointChange);
             chart?.destroy();
+            chartRef.current = null;
         };
     }, [reduced]);
+
+    useEffect(() => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        const active = chart.getActiveElements();
+        const anchor = active[0]?.element?.getCenterPoint?.();
+        chart.data.datasets[0].borderColor = greenColor();
+        chart.data.datasets[0].backgroundColor = greenColor();
+        chart.data.datasets[0].pointBorderColor = greenColor();
+        chart.data.datasets[1].borderColor = coralColor();
+        chart.data.datasets[1].backgroundColor = coralColor();
+        chart.data.datasets[1].pointBorderColor = coralColor();
+        chart.data.datasets[0].pointBackgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim();
+        chart.data.datasets[1].pointBackgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim();
+        chart.options.scales.x.ticks.color = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim();
+        chart.options.scales.y.ticks.color = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim();
+        chart.options.scales.y.grid.color = getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim();
+        chart.options.plugins.tooltip.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim();
+        chart.options.plugins.tooltip.titleColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim();
+        chart.options.plugins.tooltip.bodyColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim();
+        chart.options.plugins.tooltip.borderColor = getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim();
+        chart.update('none');
+        if (active.length && anchor) {
+            chart.setActiveElements(active);
+            chart.tooltip?.setActiveElements(active, anchor);
+            chart.draw();
+        }
+    }, [resolvedTheme]);
+
+    const greenColor = () => getComputedStyle(document.documentElement).getPropertyValue('--color-success').trim() || '#087451';
+    const coralColor = () => getComputedStyle(document.documentElement).getPropertyValue('--color-danger').trim() || '#b42335';
 
     return <canvas ref={canvasRef} role="img" aria-label="Chart comparing sample income and expenses from July through December" />;
 }
@@ -824,7 +865,7 @@ export default function Welcome({ loginOpen = false }) {
     }, []);
 
     return (
-        <div className="min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900">
+        <div className="pfs-welcome-page min-h-screen overflow-x-hidden bg-[#f5f8fc] text-slate-900">
             <style jsx global>{`
                 html, body, [data-landing-stage] {
                     scrollbar-width: none;

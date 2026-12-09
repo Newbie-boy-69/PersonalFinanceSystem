@@ -261,6 +261,36 @@ body { background:var(--finance-bg); color:var(--finance-ink); }
 .dark .finance-content thead { background-color:color-mix(in srgb,var(--color-surface) 75%,var(--color-background)); }
 .dark .finance-content hr { border-color:var(--color-border); }
 .dark .finance-content [role="dialog"],.dark .finance-content [role="menu"] { background-color:var(--color-surface); color:var(--color-text); border-color:var(--color-border); }
+.dark .pfs-auth-layout { background:var(--color-background); color:var(--color-text); }
+.dark .pfs-auth-layout main { background:var(--color-surface); color:var(--color-text); box-shadow:0 16px 45px #0005; }
+.dark .pfs-auth-layout [class~="text-slate-800"],.dark .pfs-auth-layout [class~="text-slate-700"] { color:var(--color-text) !important; }
+.dark .pfs-auth-layout [class~="text-slate-500"],.dark .pfs-auth-layout [class~="text-slate-400"] { color:var(--color-muted) !important; }
+.dark .pfs-auth-layout input { color:var(--color-text); background:var(--color-surface); border-color:var(--color-border); }
+.dark .pfs-auth-layout input::placeholder { color:var(--color-muted); }
+.dark .pfs-auth-layout [class~="bg-blue-600"] { background:var(--color-brand) !important; }
+.dark .pfs-auth-layout [class~="hover:bg-blue-700"]:hover { background:color-mix(in srgb,var(--color-brand) 80%,#000) !important; }
+.dark .pfs-auth-layout [class~="bg-green-100"] { background:color-mix(in srgb,var(--color-success) 16%,var(--color-surface)) !important; }
+.dark .pfs-auth-layout [class~="text-green-800"] { color:var(--color-success) !important; }
+.dark .pfs-auth-layout [class~="bg-red-100"] { background:color-mix(in srgb,var(--color-danger) 16%,var(--color-surface)) !important; }
+.dark .pfs-auth-layout [class~="text-red-800"] { color:var(--color-danger) !important; }
+.dark .pfs-login-page { background:var(--color-background); color:var(--color-text); }
+.dark .pfs-login-page > section:nth-of-type(2) { background:var(--color-background); }
+.dark .pfs-login-page [class~="bg-white"],.dark .pfs-login-page [class~="bg-slate-50"] { background:var(--color-surface) !important; }
+.dark .pfs-login-page [class~="text-slate-900"],.dark .pfs-login-page [class~="text-slate-800"],.dark .pfs-login-page [class~="text-slate-700"] { color:var(--color-text) !important; }
+.dark .pfs-login-page [class~="text-slate-600"],.dark .pfs-login-page [class~="text-slate-500"],.dark .pfs-login-page [class~="text-slate-400"] { color:var(--color-muted) !important; }
+.dark .pfs-login-page input { color:var(--color-text); background:var(--color-surface); border-color:var(--color-border); }
+.dark .pfs-login-page input::placeholder { color:var(--color-muted); }
+.dark .pfs-login-page [class~="bg-[#10243a]"] { background:var(--color-brand) !important; color:#10243a !important; }
+.dark .pfs-login-page [class~="hover:bg-[#183451]"]:hover { background:color-mix(in srgb,var(--color-brand) 80%,#000) !important; }
+.dark .pfs-login-page [class~="border-slate-200"],.dark .pfs-login-page [class~="border-slate-200/80"] { border-color:var(--color-border) !important; }
+.dark .pfs-welcome-page { background:var(--color-background) !important; color:var(--color-text); }
+.dark .pfs-welcome-page [class~="bg-[#f5f8fc]"] { background:var(--color-background) !important; }
+.dark .pfs-welcome-page [class~="bg-white"],.dark .pfs-welcome-page [class~="bg-white/85"] { background-color:var(--color-surface) !important; }
+.dark .pfs-welcome-page [class~="text-[#10243a]"],.dark .pfs-welcome-page [class~="text-slate-900"],.dark .pfs-welcome-page [class~="text-slate-800"],.dark .pfs-welcome-page [class~="text-slate-700"] { color:var(--color-text) !important; }
+.dark .pfs-welcome-page [class~="text-slate-600"],.dark .pfs-welcome-page [class~="text-slate-500"],.dark .pfs-welcome-page [class~="text-slate-400"] { color:var(--color-muted) !important; }
+.dark .pfs-welcome-page [class~="border-slate-100"],.dark .pfs-welcome-page [class~="border-slate-200"],.dark .pfs-welcome-page [class~="border-slate-200/80"] { border-color:var(--color-border) !important; }
+.dark .pfs-welcome-page input { color:var(--color-text); background:var(--color-surface); border-color:var(--color-border); }
+.dark .pfs-welcome-page input::placeholder { color:var(--color-muted); }
 @media(prefers-reduced-motion:no-preference) {
     body,.pfs-sidebar,.pfs-sidebar-main,.pfs-sidebar-toggle,.pfs-sidebar-action,.pfs-sidebar-link,.pfs-sidebar-flyout,.finance-topbar,.finance-footer { transition:background-color .2s ease,color .2s ease,border-color .2s ease; }
 }

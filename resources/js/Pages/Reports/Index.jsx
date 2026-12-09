@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { router } from '@inertiajs/react';
+import { useTheme } from '../../Components/ThemeProvider';
 
 Chart.register(...registerables);
+const themeToken = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
 export default function Index({
     month,
@@ -14,6 +16,9 @@ export default function Index({
 }) {
     const pieCanvas = useRef(null);
     const trendCanvas = useRef(null);
+    const pieChartRef = useRef(null);
+    const trendChartRef = useRef(null);
+    const { resolvedTheme } = useTheme();
 
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('en-PH', {
@@ -30,12 +35,17 @@ export default function Index({
             return;
         }
 
+        const palette = resolvedTheme === 'dark'
+            ? ['#5cdbac', '#ff9290', '#f4c46b', '#79b9ff', '#c3a3ff', '#76d7d0', '#ffad7a']
+            : ['#087451', '#d95d57', '#b7791f', '#2874a6', '#7653a5', '#168b83', '#c25b24'];
         const chart = new Chart(pieCanvas.current, {
             type: 'pie',
             data: {
                 labels: categoryLabels,
                 datasets: [{
                     data: categoryValues,
+                    backgroundColor: palette,
+                    borderColor: themeToken('--color-surface', '#ffffff'),
                     borderWidth: 2,
                 }],
             },
@@ -44,8 +54,14 @@ export default function Index({
                 plugins: {
                     legend: {
                         position: 'bottom',
+                        labels: { color: themeToken('--color-muted', '#596873') },
                     },
                     tooltip: {
+                        backgroundColor: themeToken('--color-surface', '#ffffff'),
+                        titleColor: themeToken('--color-text', '#24313a'),
+                        bodyColor: themeToken('--color-text', '#24313a'),
+                        borderColor: themeToken('--color-border', '#dfe5e9'),
+                        borderWidth: 1,
                         callbacks: {
                             label: (context) => {
                                 return context.label + ': ' +
@@ -56,8 +72,9 @@ export default function Index({
                 },
             },
         });
+        pieChartRef.current = chart;
 
-        return () => chart.destroy();
+        return () => { chart.destroy(); if (pieChartRef.current === chart) pieChartRef.current = null; };
     }, [month, expensesByCategory]);
 
     useEffect(() => {
@@ -93,16 +110,16 @@ export default function Index({
                     {
                         label: 'Income',
                         data: incomeData,
-                        borderColor: '#16a34a',
-                        backgroundColor: 'rgba(22, 163, 74, 0.10)',
+                        borderColor: themeToken('--color-success', '#087451'),
+                        backgroundColor: 'rgba(8, 116, 81, 0.14)',
                         tension: 0.4,
                         fill: true,
                     },
                     {
                         label: 'Expenses',
                         data: expenseData,
-                        borderColor: '#dc2626',
-                        backgroundColor: 'rgba(220, 38, 38, 0.10)',
+                        borderColor: themeToken('--color-danger', '#b42335'),
+                        backgroundColor: 'rgba(180, 35, 53, 0.12)',
                         tension: 0.4,
                         fill: true,
                     },
@@ -118,28 +135,83 @@ export default function Index({
                 plugins: {
                     legend: {
                         position: 'bottom',
+                        labels: { color: themeToken('--color-muted', '#596873') },
+                    },
+                    tooltip: {
+                        backgroundColor: themeToken('--color-surface', '#ffffff'),
+                        titleColor: themeToken('--color-text', '#24313a'),
+                        bodyColor: themeToken('--color-text', '#24313a'),
+                        borderColor: themeToken('--color-border', '#dfe5e9'),
+                        borderWidth: 1,
                     },
                 },
                 scales: {
                     y: {
                         beginAtZero: true,
+                        grid: { color: themeToken('--color-border', '#dfe5e9') },
+                        ticks: { color: themeToken('--color-muted', '#596873') },
+                        border: { display: false },
                         title: {
                             display: true,
                             text: 'Amount (₱)',
+                            color: themeToken('--color-muted', '#596873'),
                         },
                     },
                     x: {
+                        grid: { display: false },
+                        ticks: { color: themeToken('--color-muted', '#596873') },
+                        border: { display: false },
                         title: {
                             display: true,
                             text: 'Transaction Date',
+                            color: themeToken('--color-muted', '#596873'),
                         },
                     },
                 },
             },
         });
+        trendChartRef.current = chart;
 
-        return () => chart.destroy();
+        return () => { chart.destroy(); if (trendChartRef.current === chart) trendChartRef.current = null; };
     }, [month, transactions]);
+
+    useEffect(() => {
+        const text = themeToken('--color-text', resolvedTheme === 'dark' ? '#edf3f5' : '#24313a');
+        const muted = themeToken('--color-muted', resolvedTheme === 'dark' ? '#bac7cd' : '#596873');
+        const surface = themeToken('--color-surface', resolvedTheme === 'dark' ? '#202b33' : '#ffffff');
+        const border = themeToken('--color-border', resolvedTheme === 'dark' ? '#3b4a54' : '#dfe5e9');
+        const updateInPlace = (chart) => {
+            if (!chart) return;
+            const active = chart.getActiveElements();
+            const anchor = active[0]?.element?.getCenterPoint?.();
+            chart.options.plugins.legend.labels.color = muted;
+            Object.assign(chart.options.plugins.tooltip, { backgroundColor: surface, titleColor: text, bodyColor: text, borderColor: border });
+            if (chart === pieChartRef.current) {
+                chart.data.datasets[0].borderColor = surface;
+                chart.data.datasets[0].backgroundColor = resolvedTheme === 'dark'
+                    ? ['#5cdbac', '#ff9290', '#f4c46b', '#79b9ff', '#c3a3ff', '#76d7d0', '#ffad7a']
+                    : ['#087451', '#d95d57', '#b7791f', '#2874a6', '#7653a5', '#168b83', '#c25b24'];
+            } else {
+                chart.data.datasets[0].borderColor = themeToken('--color-success', '#087451');
+                chart.data.datasets[0].backgroundColor = resolvedTheme === 'dark' ? 'rgba(92, 219, 172, 0.16)' : 'rgba(8, 116, 81, 0.14)';
+                chart.data.datasets[1].borderColor = themeToken('--color-danger', '#b42335');
+                chart.data.datasets[1].backgroundColor = resolvedTheme === 'dark' ? 'rgba(255, 146, 144, 0.14)' : 'rgba(180, 35, 53, 0.12)';
+                chart.options.scales.x.ticks.color = muted;
+                chart.options.scales.y.ticks.color = muted;
+                chart.options.scales.y.grid.color = border;
+                chart.options.scales.x.title.color = muted;
+                chart.options.scales.y.title.color = muted;
+            }
+            chart.update('none');
+            if (active.length && anchor) {
+                chart.setActiveElements(active);
+                chart.tooltip?.setActiveElements(active, anchor);
+                chart.draw();
+            }
+        };
+        updateInPlace(pieChartRef.current);
+        updateInPlace(trendChartRef.current);
+    }, [resolvedTheme]);
 
     const handleMonthChange = (e) => {
         router.get('/reports', {

@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 
 export default function AuthLayout({ children }) {
     return (
-        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-5">
+        <div className="pfs-auth-layout min-h-screen bg-slate-100 flex items-center justify-center p-5">
             <div className="w-full max-w-[430px]">
                 <div className="text-center mb-6">
                     <Link href="/" className="inline-flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 rounded-lg" aria-label="Go to homepage">

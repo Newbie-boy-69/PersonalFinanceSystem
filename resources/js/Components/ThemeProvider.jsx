@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 export const THEME_STORAGE_KEY = 'pfs-theme';
 const ThemeContext = createContext(null);
@@ -28,7 +28,7 @@ export function ThemeProvider({ children }) {
         return () => query.removeEventListener?.('change', onChange);
     }, []);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const root = document.documentElement;
         root.classList.toggle('dark', resolvedTheme === 'dark');
         root.style.colorScheme = resolvedTheme;
