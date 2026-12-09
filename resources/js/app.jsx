@@ -2,6 +2,7 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
 import AppLayout from './Layouts/AppLayout';
+import { ThemeProvider } from './Components/ThemeProvider';
 
 const financePages = new Set([
     'Dashboard',
@@ -34,9 +35,9 @@ createInertiaApp({
 
     setup({ el, App, props }) {
         if (el.dataset.serverRendered === 'true') {
-            hydrateRoot(el, <App {...props} />);
+            hydrateRoot(el, <ThemeProvider><App {...props} /></ThemeProvider>);
         } else {
-            createRoot(el).render(<App {...props} />);
+            createRoot(el).render(<ThemeProvider><App {...props} /></ThemeProvider>);
         }
     },
 });
