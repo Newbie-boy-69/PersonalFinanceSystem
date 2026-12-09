@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 
 export const THEME_STORAGE_KEY = 'pfs-theme';
 export const THEME_REVEAL_DURATION_MS = 1100;
@@ -10,9 +9,17 @@ const ThemeContext = createContext(null);
 const allowedThemes = new Set(['light', 'dark', 'system']);
 
 function applyResolvedTheme(resolvedTheme) {
+    applyThemeClassAndScheme(resolvedTheme);
+    applyThemeColorMeta(resolvedTheme);
+}
+
+function applyThemeClassAndScheme(resolvedTheme) {
     const root = document.documentElement;
     root.classList.toggle('dark', resolvedTheme === 'dark');
     root.style.colorScheme = resolvedTheme;
+}
+
+function applyThemeColorMeta(resolvedTheme) {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', resolvedTheme === 'dark' ? '#151d23' : '#f5f7fb');
 }
@@ -32,7 +39,13 @@ export function ThemeProvider({ children }) {
         typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches,
     );
     const isAnimatingRef = useRef(false);
+    const transitionSequenceRef = useRef(0);
+    const pendingCommitRef = useRef(null);
     const resolvedTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+    const resolvedThemeRef = useRef(resolvedTheme);
+    const systemDarkRef = useRef(systemDark);
+    resolvedThemeRef.current = resolvedTheme;
+    systemDarkRef.current = systemDark;
 
     useEffect(() => {
         const query = window.matchMedia('(prefers-color-scheme: dark)');
@@ -48,13 +61,18 @@ export function ThemeProvider({ children }) {
 
     useLayoutEffect(() => {
         applyResolvedTheme(resolvedTheme);
+        if (pendingCommitRef.current) {
+            const resolveCommit = pendingCommitRef.current;
+            pendingCommitRef.current = null;
+            resolveCommit();
+        }
     }, [resolvedTheme]);
 
     const setTheme = useCallback((nextTheme) => {
         if (!allowedThemes.has(nextTheme)) return;
         if (isAnimatingRef.current) return;
 
-        const nextResolvedTheme = nextTheme === 'system' ? (systemDark ? 'dark' : 'light') : nextTheme;
+        const nextResolvedTheme = nextTheme === 'system' ? (systemDarkRef.current ? 'dark' : 'light') : nextTheme;
         const savePreference = () => {
             try {
                 window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
@@ -63,66 +81,112 @@ export function ThemeProvider({ children }) {
             }
         };
 
-        const commitTheme = (isTransitioning = false) => {
-            if (isTransitioning) document.documentElement.classList.add('theme-transitioning');
+        const commitThemeInstantly = () => {
             applyResolvedTheme(nextResolvedTheme);
-            flushSync(() => setThemeState(nextTheme));
+            setThemeState(nextTheme);
         };
 
-        if (nextResolvedTheme === resolvedTheme) {
+        if (nextResolvedTheme === resolvedThemeRef.current) {
             savePreference();
-            flushSync(() => setThemeState(nextTheme));
+            setThemeState(nextTheme);
             return;
         }
 
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (reduceMotion || typeof document.startViewTransition !== 'function') {
             savePreference();
-            commitTheme();
+            commitThemeInstantly();
             return;
         }
 
-        // Lock before calling startViewTransition: its update callback may run immediately.
+        // Reduce expensive live effects before either snapshot is captured.
         isAnimatingRef.current = true;
+        const root = document.documentElement;
+        root.classList.add('theme-transitioning');
+        const timingLabel = import.meta.env.DEV
+            ? `theme-reveal-${++transitionSequenceRef.current}`
+            : null;
+        if (timingLabel) console.time(`${timingLabel}: total`);
+        if (timingLabel) console.time(`${timingLabel}: view-transition`);
+
         let transition;
         try {
-            transition = document.startViewTransition(() => commitTheme(true));
+            transition = document.startViewTransition(() => {
+                if (timingLabel) console.time(`${timingLabel}: callback`);
+                applyThemeClassAndScheme(nextResolvedTheme);
+                if (timingLabel) console.timeEnd(`${timingLabel}: callback`);
+            });
         } catch {
             isAnimatingRef.current = false;
+            root.classList.remove('theme-transitioning');
+            if (timingLabel) {
+                console.timeEnd(`${timingLabel}: view-transition`);
+                console.timeEnd(`${timingLabel}: total`);
+            }
             savePreference();
-            commitTheme();
+            commitThemeInstantly();
             return;
         }
 
         const revealFinished = transition.ready.then(() => {
+            // Update React consumers, storage and charts after the new snapshot is ready.
             savePreference();
+            applyThemeColorMeta(nextResolvedTheme);
+            const stateCommitted = new Promise((resolve) => {
+                pendingCommitRef.current = resolve;
+                setThemeState(nextTheme);
+            });
             const radius = Math.hypot(window.innerWidth, window.innerHeight) / 2 + THEME_REVEAL_MARGIN_PX;
-            const reveal = document.documentElement.animate(
-                [
-                    { clipPath: `circle(0px at ${THEME_REVEAL_ORIGIN})` },
-                    { clipPath: `circle(${radius}px at ${THEME_REVEAL_ORIGIN})` },
-                ],
-                {
-                    duration: THEME_REVEAL_DURATION_MS,
-                    easing: THEME_REVEAL_EASING,
-                    fill: 'both',
-                    pseudoElement: '::view-transition-new(root)',
-                },
-            );
-            return reveal.finished;
-        }).catch(() => {
+            if (timingLabel) console.time(`${timingLabel}: reveal`);
+            let animationFinished = Promise.resolve();
+            try {
+                const reveal = document.documentElement.animate(
+                    [
+                        { clipPath: `circle(0px at ${THEME_REVEAL_ORIGIN})` },
+                        { clipPath: `circle(${radius}px at ${THEME_REVEAL_ORIGIN})` },
+                    ],
+                    {
+                        duration: THEME_REVEAL_DURATION_MS,
+                        easing: THEME_REVEAL_EASING,
+                        fill: 'both',
+                        pseudoElement: '::view-transition-new(root)',
+                    },
+                );
+                animationFinished = reveal.finished.then(() => {
+                    if (timingLabel) console.timeEnd(`${timingLabel}: reveal`);
+                }, () => {
+                    if (timingLabel) console.timeEnd(`${timingLabel}: reveal`);
+                });
+            } catch {
+                if (timingLabel) console.timeEnd(`${timingLabel}: reveal`);
+            }
+            return Promise.all([animationFinished, stateCommitted]);
+        }, () => {
             // The browser may cancel a transition before its snapshot is ready.
+            savePreference();
+            applyThemeColorMeta(nextResolvedTheme);
+            return new Promise((resolve) => {
+                pendingCommitRef.current = resolve;
+                setThemeState(nextTheme);
+            });
         });
 
-        Promise.all([transition.finished.catch(() => {}), revealFinished]).then(() => {
-            document.documentElement.classList.remove('theme-transitioning');
-            isAnimatingRef.current = false;
+        const transitionFinished = transition.finished.then(() => {
+            if (timingLabel) console.timeEnd(`${timingLabel}: view-transition`);
+        }, () => {
+            if (timingLabel) console.timeEnd(`${timingLabel}: view-transition`);
         });
-    }, [resolvedTheme, systemDark]);
+
+        Promise.all([transitionFinished, revealFinished]).then(() => {
+            root.classList.remove('theme-transitioning');
+            isAnimatingRef.current = false;
+            if (timingLabel) console.timeEnd(`${timingLabel}: total`);
+        });
+    }, []);
 
     const toggleResolvedTheme = useCallback(() => {
-        setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
-    }, [resolvedTheme, setTheme]);
+        setTheme(resolvedThemeRef.current === 'dark' ? 'light' : 'dark');
+    }, [setTheme]);
 
     const value = useMemo(() => ({ theme, resolvedTheme, setTheme, toggleResolvedTheme }), [theme, resolvedTheme, setTheme, toggleResolvedTheme]);
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

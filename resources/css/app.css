@@ -295,4 +295,12 @@ body { background:var(--finance-bg); color:var(--finance-ink); }
 
 ::view-transition-old(root),::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
 ::view-transition-old(root) { z-index:1; }
-::view-transition-new(root) { z-index:2; }
+::view-transition-new(root) { z-index:2; will-change:clip-path; }
+.theme-transitioning .pfs-sidebar { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+.theme-transitioning .pfs-login-page [class~="backdrop-blur-sm"] {
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+    background-color:rgb(255 255 255 / .06) !important;
+}
+.theme-transitioning [class*="transition"],.theme-transitioning .pfs-sidebar-toggle,.theme-transitioning .pfs-sidebar-action,
+.theme-transitioning .pfs-sidebar-link,.theme-transitioning .pfs-sidebar-flyout { transition:none !important; }
