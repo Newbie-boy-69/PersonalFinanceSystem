@@ -1,5 +1,4 @@
 import { useForm } from '@inertiajs/react';
-import AppLayout from '../../Layouts/AppLayout';
 
 export default function Create({ categories }) {
     const today = new Date().toLocaleDateString('en-CA');
@@ -31,7 +30,7 @@ export default function Create({ categories }) {
     };
 
     return (
-        <AppLayout>
+        <>
             <div>
                 <div className="mb-8">
                     <h1 className="text-3xl font-bold text-gray-800">
@@ -200,6 +199,6 @@ export default function Create({ categories }) {
                     </form>
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }

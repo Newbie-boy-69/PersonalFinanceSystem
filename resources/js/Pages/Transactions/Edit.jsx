@@ -1,5 +1,4 @@
 import { useForm } from '@inertiajs/react';
-import AppLayout from '../../Layouts/AppLayout';
 
 export default function Edit({ transaction, categories }) {
     const { data, setData, put, processing, errors } = useForm({
@@ -29,7 +28,7 @@ export default function Edit({ transaction, categories }) {
     };
 
     return (
-        <AppLayout>
+        <>
             <div>
                 <div className="mb-8">
                     <h1 className="text-3xl font-bold text-gray-800">
@@ -194,6 +193,6 @@ export default function Edit({ transaction, categories }) {
                     </form>
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }

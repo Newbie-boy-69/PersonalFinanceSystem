@@ -1,5 +1,4 @@
 import { router } from '@inertiajs/react';
-import AppLayout from '../../Layouts/AppLayout';
 
 export default function Index({ transactions }) {
     const formatCurrency = (amount) => {
@@ -20,7 +19,7 @@ export default function Index({ transactions }) {
     };
 
     return (
-        <AppLayout>
+        <>
             <div>
                 {/* Page Heading */}
                 <div className="mb-8">
@@ -146,6 +145,6 @@ export default function Index({ transactions }) {
                     )}
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }

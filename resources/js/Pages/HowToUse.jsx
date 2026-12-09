@@ -1,5 +1,3 @@
-import AppLayout from '../Layouts/AppLayout';
-
 const sections = [
     {
         title: '1. Dashboard',
@@ -86,7 +84,7 @@ const sections = [
 
 export default function HowToUse() {
     return (
-        <AppLayout>
+        <>
             <div>
                 <h1 className="text-3xl font-bold mb-2">
                     How to Use the System
@@ -155,6 +153,6 @@ export default function HowToUse() {
                     </ul>
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }

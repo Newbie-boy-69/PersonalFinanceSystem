@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
-import AppLayout from '../Layouts/AppLayout';
 
 const inputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100';
 
@@ -17,7 +16,7 @@ export default function Account() {
     const submitWithMethodSpoofing = (e) => { e.preventDefault(); setClientPhotoError(''); post('/account', { forceFormData: true, onSuccess: () => { setData('profile_photo', null); setData('current_password',''); setData('password',''); setData('password_confirmation',''); if (fileRef.current) fileRef.current.value = ''; } }); };
     const errorText = (field) => errors[field] ? <span className="mt-1 block text-sm font-normal text-red-600">{errors[field]}</span> : null;
     const removePhoto = () => { if (confirm('Remove your profile picture?')) destroy('/account/profile-photo'); };
-    return <AppLayout>
+    return <>
       <div className="mx-auto max-w-4xl space-y-6">
         <div><h1 className="text-3xl font-bold tracking-tight text-slate-900">Account Settings</h1><p className="mt-2 text-slate-500">Manage your profile and security information.</p></div>
         {flash?.success && <div className="rounded-xl bg-emerald-50 p-4 text-emerald-700">{flash.success}</div>}
@@ -39,5 +38,5 @@ export default function Account() {
           <div className="flex items-center gap-4"><button disabled={processing} className="rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">{processing?'Saving...':'Save changes'}</button>{recentlySuccessful&&<span className="text-sm text-emerald-700">Saved successfully.</span>}</div>
         </form>
       </div>
-    </AppLayout>;
+    </>;
 }

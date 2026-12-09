@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { usePage } from '@inertiajs/react';
-import AppLayout from '../Layouts/AppLayout';
 import { buildCashFlowSeries, cashFlowChartHoverEvents, getSelectedCashFlowIndex } from '../lib/cashFlow';
 
 Chart.register(...registerables);
@@ -127,7 +126,7 @@ export default function Dashboard({ totalIncome = 0, totalExpenses = 0, currentB
         { label: 'Explore reports', href: '/reports', icon: 'reports' },
     ];
 
-    return <AppLayout>
+    return <>
         <div className="space-y-7">
             <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
@@ -276,5 +275,5 @@ export default function Dashboard({ totalIncome = 0, totalExpenses = 0, currentB
                 </article>
             </section>
         </div>
-    </AppLayout>;
+    </>;
 }

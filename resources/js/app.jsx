@@ -1,6 +1,22 @@
 
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
+import AppLayout from './Layouts/AppLayout';
+
+const financePages = new Set([
+    'Dashboard',
+    'Account',
+    'HowToUse',
+    'Categories/Index',
+    'Transactions/Index',
+    'Transactions/Create',
+    'Transactions/Edit',
+    'Budgets/Index',
+    'SavingsGoals/Index',
+    'Reports/Index',
+]);
+
+const financeLayout = (page) => <AppLayout>{page}</AppLayout>;
 
 createInertiaApp({
     resolve: async (name) => {
@@ -11,7 +27,9 @@ createInertiaApp({
             throw new Error(`Page not found: ${name}`);
         }
 
-        return page();
+        const module = await page();
+        if (financePages.has(name)) module.default.layout = financeLayout;
+        return module;
     },
 
     setup({ el, App, props }) {

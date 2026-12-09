@@ -1,5 +1,4 @@
 import { useForm } from '@inertiajs/react';
-import AppLayout from '../../Layouts/AppLayout';
 
 function SavingsGoalCard({ goal, formatCurrency }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -124,7 +123,7 @@ export default function Index({ goals }) {
     };
 
     return (
-        <AppLayout>
+        <>
             <div>
                 <h1 className="text-3xl font-bold mb-2">Savings Goals</h1>
                 <p className="text-gray-500 mb-8">
@@ -258,6 +257,6 @@ export default function Index({ goals }) {
                     </div>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }

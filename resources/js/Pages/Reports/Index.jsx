@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { router } from '@inertiajs/react';
-import AppLayout from '../../Layouts/AppLayout';
 
 Chart.register(...registerables);
 
@@ -152,7 +151,7 @@ export default function Index({
     };
 
     return (
-        <AppLayout>
+        <>
             <div>
                 <h1 className="text-3xl font-bold mb-2">
                     Financial Reports
@@ -328,6 +327,6 @@ export default function Index({
                     )}
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }

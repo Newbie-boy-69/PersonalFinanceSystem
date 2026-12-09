@@ -1,5 +1,4 @@
 import { useForm } from '@inertiajs/react';
-import AppLayout from '../../Layouts/AppLayout';
 
 export default function Index({ budgets, categories }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -25,7 +24,7 @@ export default function Index({ budgets, categories }) {
     };
 
     return (
-        <AppLayout>
+        <>
             <div>
                 {/* Page Heading */}
                 <div className="mb-8">
@@ -244,6 +243,6 @@ export default function Index({ budgets, categories }) {
 
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }
