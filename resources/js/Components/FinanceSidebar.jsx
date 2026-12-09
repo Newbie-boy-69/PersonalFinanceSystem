@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { createPortal, flushSync } from 'react-dom';
+import ThemeToggle, { ThemeIcon } from './ThemeToggle';
+import { useTheme } from './ThemeProvider';
 
 const navigationGroups = [
     { label: 'MAIN MENU', items: [
@@ -23,6 +25,7 @@ const navigationGroups = [
 
 const searchItem = { id: 'search', label: 'Search', icon: 'search' };
 const logoutItem = { id: 'logout', label: 'Log out', icon: 'logout' };
+const themeItem = { id: 'theme', label: 'Theme', icon: 'theme' };
 
 function Icon({ name, size = 20 }) {
     const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' };
@@ -53,6 +56,7 @@ function flyoutPosition(anchor) {
 
 export default function FinanceSidebar({ open, setOpen, user, initials }) {
     const { url } = usePage();
+    const { resolvedTheme, toggleResolvedTheme } = useTheme();
     const currentPath = (url || '/dashboard').split('?')[0];
     const [query, setQuery] = useState('');
     const [flyout, setFlyout] = useState(null);
@@ -337,13 +341,17 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
         } else if (item.id === 'logout') {
             closeFlyout();
             router.post('/logout');
+        } else if (item.id === 'theme') {
+            closeFlyout();
+            toggleResolvedTheme();
         }
     };
 
     const renderClosedAction = (item) => {
+        if (item.id === 'theme') item = { ...item, label: `Theme: ${resolvedTheme === 'dark' ? 'Dark' : 'Light'}` };
         const active = activeItem?.id === item.id;
         const className = `pfs-sidebar-action ${flyout?.item.id === item.id ? 'is-flyout-open' : ''} ${active ? 'is-active' : ''}`;
-        const contents = <><span className="pfs-sidebar-icon"><Icon name={item.icon} /></span>{active && <span className="pfs-sidebar-current-dot" aria-hidden="true" />}</>;
+        const contents = <><span className="pfs-sidebar-icon">{item.id === 'theme' ? <ThemeIcon theme={resolvedTheme} /> : <Icon name={item.icon} />}</span>{active && <span className="pfs-sidebar-current-dot" aria-hidden="true" />}</>;
         const sharedProps = {
             key: item.id,
             className,
@@ -351,6 +359,7 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
             'data-pfs-sidebar-route': item.href,
             'data-pfs-item': JSON.stringify(item),
             'aria-label': item.label,
+            'aria-pressed': item.id === 'theme' ? resolvedTheme === 'dark' : undefined,
             'aria-expanded': flyout?.item.id === item.id,
             'aria-controls': flyout?.item.id === item.id ? 'pfs-sidebar-flyout' : undefined,
             onPointerEnter: (event) => { if (event.pointerType === 'mouse') showFlyout(item, event.currentTarget); },
@@ -402,11 +411,27 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
                         openSearch();
                         return;
                     }
+                    if (item.id === 'theme') {
+                        toggleResolvedTheme();
+                        return;
+                    }
                     showFlyout(item, event.currentTarget);
                     window.requestAnimationFrame(() => flyoutRef.current?.querySelector('a, button')?.focus());
                 }
             }}
-            onClick={(event) => onTouchActionClick(event, item)}
+            onClick={(event) => {
+                if (item.id === 'theme' && event.nativeEvent.pointerType !== 'touch' && event.nativeEvent.pointerType !== 'pen' && activationPointerTypeRef.current !== 'touch' && activationPointerTypeRef.current !== 'pen') {
+                    activationPointerTypeRef.current = null;
+                    toggleResolvedTheme();
+                    return;
+                }
+                if (item.id === 'theme') {
+                    activationPointerTypeRef.current = null;
+                    showFlyout(item, event.currentTarget);
+                    return;
+                }
+                onTouchActionClick(event, item);
+            }}
         >
             {contents}
         </button>;
@@ -467,6 +492,7 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
                 </nav>
 
                 <div className="pfs-sidebar-footer">
+                    {open ? <ThemeToggle className="pfs-theme-toggle" /> : renderClosedAction(themeItem)}
                     {open ? <button type="button" className="pfs-sidebar-link pfs-sidebar-logout" onClick={() => router.post('/logout')}>
                         <span className="pfs-sidebar-icon"><Icon name="logout" /></span><span className="pfs-sidebar-link-label">Log out</span>
                     </button> : renderClosedAction(logoutItem)}
@@ -497,7 +523,7 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
                 onBlur={(event) => { if (!flyoutRef.current?.contains(event.relatedTarget)) closeFlyoutSoon(); }}
             >
                 {flyout.item.id === 'search' ? <button type="button" onClick={() => handleFlyoutAction(flyout.item)}>{flyout.item.label}</button>
-                    : flyout.item.id === 'logout' ? <button type="button" onClick={() => handleFlyoutAction(flyout.item)}>{flyout.item.label}</button>
+                    : flyout.item.id === 'logout' || flyout.item.id === 'theme' ? <button type="button" onClick={() => handleFlyoutAction(flyout.item)}>{flyout.item.label}</button>
                         : <Link href={flyout.item.href} onClick={() => closeFlyout()}>{flyout.item.label}</Link>}
             </div>,
             document.body,
