@@ -24,6 +24,64 @@ function applyThemeColorMeta(resolvedTheme) {
     if (meta) meta.setAttribute('content', resolvedTheme === 'dark' ? '#151d23' : '#f5f7fb');
 }
 
+function getVisibleViewportGeometry() {
+    const viewport = window.visualViewport;
+    const width = viewport?.width || document.documentElement.clientWidth || window.innerWidth;
+    const height = viewport?.height || document.documentElement.clientHeight || window.innerHeight;
+    return {
+        width,
+        height,
+        radius: Math.hypot(width, height) / 2 + THEME_REVEAL_MARGIN_PX,
+    };
+}
+
+function animateFallbackReveal(resolvedTheme, timingLabel) {
+    const overlay = document.createElement('div');
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.dataset.themeRevealFallback = 'true';
+    Object.assign(overlay.style, {
+        position: 'fixed',
+        inset: '0',
+        zIndex: '2147483647',
+        pointerEvents: 'none',
+        contain: 'strict',
+        willChange: 'clip-path, opacity',
+        backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--color-background').trim()
+            || (resolvedTheme === 'dark' ? '#151d23' : '#f5f7fb'),
+    });
+    document.body.appendChild(overlay);
+
+    const { radius } = getVisibleViewportGeometry();
+    const supportsClipPath = typeof CSS !== 'undefined'
+        && CSS.supports('clip-path', `circle(0px at ${THEME_REVEAL_ORIGIN})`);
+    const keyframes = supportsClipPath
+        ? [
+            { clipPath: `circle(0px at ${THEME_REVEAL_ORIGIN})`, opacity: 0.76 },
+            { clipPath: `circle(${radius}px at ${THEME_REVEAL_ORIGIN})`, opacity: 0 },
+        ]
+        : [{ opacity: 0.5 }, { opacity: 0 }];
+
+    if (timingLabel) console.time(`${timingLabel}: fallback-reveal`);
+    try {
+        const animation = overlay.animate(keyframes, {
+            duration: THEME_REVEAL_DURATION_MS,
+            easing: THEME_REVEAL_EASING,
+            fill: 'forwards',
+        });
+        return animation.finished.then(() => {
+            if (timingLabel) console.timeEnd(`${timingLabel}: fallback-reveal`);
+            overlay.remove();
+        }, () => {
+            if (timingLabel) console.timeEnd(`${timingLabel}: fallback-reveal`);
+            overlay.remove();
+        });
+    } catch {
+        if (timingLabel) console.timeEnd(`${timingLabel}: fallback-reveal`);
+        overlay.remove();
+        return Promise.resolve();
+    }
+}
+
 function readPreference() {
     try {
         const value = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -93,11 +151,43 @@ export function ThemeProvider({ children }) {
         }
 
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduceMotion || typeof document.startViewTransition !== 'function') {
+        if (reduceMotion) {
+            if (import.meta.env.DEV) console.info('[PFS theme] Instant switch: prefers-reduced-motion is enabled.');
             savePreference();
             commitThemeInstantly();
             return;
         }
+
+        const supportsViewTransition = typeof document.startViewTransition === 'function';
+        const useAnimatedOverlayFallback = () => {
+            const root = document.documentElement;
+            isAnimatingRef.current = true;
+            root.classList.add('theme-transitioning');
+            savePreference();
+            // The overlay supplies a centered reveal when the browser lacks View Transitions.
+            // Apply the new theme beneath it so the page and charts are correct at completion.
+            const stateCommitted = new Promise((resolve) => {
+                pendingCommitRef.current = resolve;
+                commitThemeInstantly();
+            });
+            const timingLabel = import.meta.env.DEV
+                ? `theme-reveal-${++transitionSequenceRef.current}`
+                : null;
+            if (timingLabel) console.info('[PFS theme] Using animated overlay fallback: View Transitions are unavailable.');
+            if (timingLabel) console.time(`${timingLabel}: total`);
+            Promise.all([stateCommitted, animateFallbackReveal(nextResolvedTheme, timingLabel)]).then(() => {
+                root.classList.remove('theme-transitioning');
+                isAnimatingRef.current = false;
+                if (timingLabel) console.timeEnd(`${timingLabel}: total`);
+            });
+        };
+
+        if (!supportsViewTransition) {
+            if (import.meta.env.DEV) console.info('[PFS theme] document.startViewTransition is unavailable; using the animated overlay fallback.');
+            useAnimatedOverlayFallback();
+            return;
+        }
+        if (import.meta.env.DEV) console.info('[PFS theme] Using native View Transition reveal.');
 
         // Reduce expensive live effects before either snapshot is captured.
         isAnimatingRef.current = true;
@@ -117,14 +207,14 @@ export function ThemeProvider({ children }) {
                 if (timingLabel) console.timeEnd(`${timingLabel}: callback`);
             });
         } catch {
-            isAnimatingRef.current = false;
-            root.classList.remove('theme-transitioning');
             if (timingLabel) {
                 console.timeEnd(`${timingLabel}: view-transition`);
                 console.timeEnd(`${timingLabel}: total`);
             }
-            savePreference();
-            commitThemeInstantly();
+            root.classList.remove('theme-transitioning');
+            isAnimatingRef.current = false;
+            if (import.meta.env.DEV) console.info('[PFS theme] View Transition could not start; using the animated overlay fallback.');
+            useAnimatedOverlayFallback();
             return;
         }
 
@@ -136,7 +226,7 @@ export function ThemeProvider({ children }) {
                 pendingCommitRef.current = resolve;
                 setThemeState(nextTheme);
             });
-            const radius = Math.hypot(window.innerWidth, window.innerHeight) / 2 + THEME_REVEAL_MARGIN_PX;
+            const { radius } = getVisibleViewportGeometry();
             if (timingLabel) console.time(`${timingLabel}: reveal`);
             let animationFinished = Promise.resolve();
             try {
