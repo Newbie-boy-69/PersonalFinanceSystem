@@ -242,6 +242,25 @@ body { background:var(--finance-bg); color:var(--finance-ink); }
 .dark .pfs-sidebar-footer { border-color:var(--color-border); }
 .dark .finance-topbar,.dark .finance-footer { background:var(--color-surface); border-color:var(--color-border); color:var(--color-muted); }
 .dark .finance-topbar-title { color:var(--color-text); }
+.dark .finance-content [class~="bg-white"],.dark .finance-content [class~="bg-white/80"] { background-color:var(--color-surface) !important; }
+.dark .finance-content [class~="bg-gray-50"],.dark .finance-content [class~="bg-slate-50"],.dark .finance-content [class~="bg-slate-50/70"],.dark .finance-content [class~="bg-gray-100"],.dark .finance-content [class~="bg-slate-100"] { background-color:color-mix(in srgb,var(--color-surface) 78%,var(--color-background)) !important; }
+.dark .finance-content [class~="bg-emerald-50"],.dark .finance-content [class~="bg-emerald-50/70"],.dark .finance-content [class~="bg-emerald-100"],.dark .finance-content [class~="bg-green-50"] { background-color:color-mix(in srgb,var(--color-success) 15%,var(--color-surface)) !important; }
+.dark .finance-content [class~="bg-rose-50"],.dark .finance-content [class~="bg-red-50"] { background-color:color-mix(in srgb,var(--color-danger) 15%,var(--color-surface)) !important; }
+.dark .finance-content [class~="text-slate-900"],.dark .finance-content [class~="text-slate-800"],.dark .finance-content [class~="text-slate-700"],.dark .finance-content [class~="text-gray-900"],.dark .finance-content [class~="text-gray-800"],.dark .finance-content [class~="text-gray-700"],.dark .finance-content [class~="text-black"] { color:var(--color-text) !important; }
+.dark .finance-content [class~="text-slate-600"],.dark .finance-content [class~="text-slate-500"],.dark .finance-content [class~="text-slate-400"],.dark .finance-content [class~="text-gray-600"],.dark .finance-content [class~="text-gray-500"],.dark .finance-content [class~="text-gray-400"] { color:var(--color-muted) !important; }
+.dark .finance-content [class~="text-emerald-900"],.dark .finance-content [class~="text-emerald-800"],.dark .finance-content [class~="text-emerald-700"],.dark .finance-content [class~="text-green-700"],.dark .finance-content [class~="text-green-600"] { color:var(--color-success) !important; }
+.dark .finance-content [class~="text-rose-700"],.dark .finance-content [class~="text-red-700"],.dark .finance-content [class~="text-red-600"] { color:var(--color-danger) !important; }
+.dark .finance-content [class~="text-blue-600"],.dark .finance-content [class~="text-blue-700"] { color:var(--color-brand) !important; }
+.dark .finance-content [class~="border-slate-100"],.dark .finance-content [class~="border-slate-200"],.dark .finance-content [class~="border-slate-200/80"],.dark .finance-content [class~="border-gray-100"],.dark .finance-content [class~="border-gray-200"],.dark .finance-content [class~="border-gray-300"] { border-color:var(--color-border) !important; }
+.dark .finance-content [class~="bg-blue-600"] { background-color:var(--color-brand) !important; }
+.dark .finance-content [class~="hover:bg-blue-700"]:hover { background-color:color-mix(in srgb,var(--color-brand) 80%,#000) !important; }
+.dark .finance-content [class~="hover:bg-gray-50"]:hover,.dark .finance-content [class~="hover:bg-slate-50"]:hover { background-color:color-mix(in srgb,var(--color-surface) 70%,var(--color-background)) !important; }
+.dark .finance-content input:not([type="checkbox"]):not([type="radio"]),.dark .finance-content select,.dark .finance-content textarea { color:var(--color-text); background-color:var(--color-surface); border-color:var(--color-border); }
+.dark .finance-content input::placeholder,.dark .finance-content textarea::placeholder { color:var(--color-muted); opacity:.82; }
+.dark .finance-content table { color:var(--color-text); }
+.dark .finance-content thead { background-color:color-mix(in srgb,var(--color-surface) 75%,var(--color-background)); }
+.dark .finance-content hr { border-color:var(--color-border); }
+.dark .finance-content [role="dialog"],.dark .finance-content [role="menu"] { background-color:var(--color-surface); color:var(--color-text); border-color:var(--color-border); }
 @media(prefers-reduced-motion:no-preference) {
     body,.pfs-sidebar,.pfs-sidebar-main,.pfs-sidebar-toggle,.pfs-sidebar-action,.pfs-sidebar-link,.pfs-sidebar-flyout,.finance-topbar,.finance-footer { transition:background-color .2s ease,color .2s ease,border-color .2s ease; }
 }
