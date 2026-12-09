@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 
 const navigationGroups = [
     { label: 'MAIN MENU', items: [
@@ -62,9 +62,9 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     const highlightRef = useRef(null);
     const flyoutRef = useRef(null);
     const flyoutCloseTimerRef = useRef(null);
-    const focusSearchOnOpenRef = useRef(false);
     const touchGestureRef = useRef(null);
     const swallowNextTouchClickRef = useRef(false);
+    const activationPointerTypeRef = useRef(null);
     const allItems = navigationGroups.flatMap((group) => group.items);
     const visibleGroups = navigationGroups.map((group) => ({
         ...group,
@@ -101,12 +101,16 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
         setOpen((wasOpen) => !wasOpen);
     };
 
-    useEffect(() => {
-        if (open && focusSearchOnOpenRef.current) {
-            focusSearchOnOpenRef.current = false;
-            searchRef.current?.focus();
+    const openSearch = () => {
+        closeFlyout();
+        flushSync(() => setOpen(true));
+        const input = searchRef.current;
+        if (input) {
+            try { input.focus({ preventScroll: true }); }
+            catch { input.focus(); }
+            if (document.activeElement !== input) input.focus();
         }
-    }, [open]);
+    };
 
     useEffect(() => {
         const handleShortcut = (event) => {
@@ -184,7 +188,10 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
     };
 
     const startTouchGesture = (event) => {
-        if (event.pointerType !== 'touch' || open) return;
+        if (open) return;
+        swallowNextTouchClickRef.current = false;
+        activationPointerTypeRef.current = event.pointerType;
+        if (event.pointerType !== 'touch') return;
         const main = mainRef.current;
         if (!main) return;
         const targetAction = event.target.closest?.('[data-pfs-sidebar-action="true"]');
@@ -229,64 +236,112 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
 
     const endTouchGesture = (event) => {
         const gesture = touchGestureRef.current;
-        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        if (!gesture || event.pointerId !== gesture.pointerId) {
+            if (event.pointerType === 'touch') window.setTimeout(() => { activationPointerTypeRef.current = null; }, 1000);
+            return;
+        }
         if (gesture.timer) window.clearTimeout(gesture.timer);
         if (gesture.mode === 'select' || gesture.mode === 'scroll') {
             swallowNextTouchClickRef.current = true;
-            window.setTimeout(() => { swallowNextTouchClickRef.current = false; }, 0);
+            window.setTimeout(() => { swallowNextTouchClickRef.current = false; }, 1000);
         }
         touchGestureRef.current = null;
+        window.setTimeout(() => { activationPointerTypeRef.current = null; }, 1000);
+    };
+
+    const cancelTouchGesture = () => {
+        if (touchGestureRef.current?.timer) window.clearTimeout(touchGestureRef.current.timer);
+        touchGestureRef.current = null;
+        swallowNextTouchClickRef.current = false;
+        activationPointerTypeRef.current = null;
     };
 
     const onTouchActionClick = (event, item) => {
-        showFlyout(item, event.currentTarget);
+        if (item.id === 'search') openSearch();
+        else showFlyout(item, event.currentTarget);
     };
 
     const suppressSlideClick = (event) => {
-        if (!swallowNextTouchClickRef.current) return;
+        if (!swallowNextTouchClickRef.current || event.nativeEvent.detail === 0) return;
         swallowNextTouchClickRef.current = false;
+        activationPointerTypeRef.current = null;
         event.preventDefault();
         event.stopPropagation();
     };
 
     const handleFlyoutAction = (item) => {
-        closeFlyout();
         if (item.id === 'search') {
-            focusSearchOnOpenRef.current = true;
-            setOpen(true);
+            openSearch();
         } else if (item.id === 'logout') {
+            closeFlyout();
             router.post('/logout');
         }
     };
 
-    const renderClosedAction = (item) => (
-        <button
-            key={item.id}
+    const renderClosedAction = (item) => {
+        const active = activeItem?.id === item.id;
+        const className = `pfs-sidebar-action ${flyout?.item.id === item.id ? 'is-flyout-open' : ''} ${active ? 'is-active' : ''}`;
+        const contents = <><span className="pfs-sidebar-icon"><Icon name={item.icon} /></span>{active && <span className="pfs-sidebar-current-dot" aria-hidden="true" />}</>;
+        const sharedProps = {
+            key: item.id,
+            className,
+            'data-pfs-sidebar-action': 'true',
+            'data-pfs-sidebar-route': item.href,
+            'data-pfs-item': JSON.stringify(item),
+            'aria-label': item.label,
+            'aria-expanded': flyout?.item.id === item.id,
+            'aria-controls': flyout?.item.id === item.id ? 'pfs-sidebar-flyout' : undefined,
+            onPointerEnter: (event) => { if (event.pointerType === 'mouse') showFlyout(item, event.currentTarget); },
+            onPointerLeave: (event) => { if (event.pointerType === 'mouse') closeFlyoutSoon(); },
+            onFocus: (event) => showFlyout(item, event.currentTarget),
+            onBlur: (event) => { if (!flyoutRef.current?.contains(event.relatedTarget)) closeFlyoutSoon(); },
+        };
+
+        if (item.href) {
+            return <Link
+                {...sharedProps}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                onKeyDown={(event) => {
+                    if (event.key === ' ') {
+                        event.preventDefault();
+                        closeFlyout();
+                        router.visit(item.href);
+                    } else if (event.key === 'Escape') closeFlyout(true);
+                }}
+                onClick={(event) => {
+                    const pointerType = event.nativeEvent.detail === 0 ? 'keyboard' : event.nativeEvent.pointerType || activationPointerTypeRef.current;
+                    activationPointerTypeRef.current = null;
+                    if (pointerType === 'touch') {
+                        event.preventDefault();
+                        showFlyout(item, event.currentTarget);
+                        return;
+                    }
+                    closeFlyout();
+                }}
+            >{contents}</Link>;
+        }
+
+        return <button
+            {...sharedProps}
             type="button"
             className={`pfs-sidebar-action ${flyout?.item.id === item.id ? 'is-flyout-open' : ''} ${activeItem?.id === item.id ? 'is-active' : ''}`}
-            data-pfs-sidebar-action="true"
-            data-pfs-sidebar-route={item.href}
-            data-pfs-item={JSON.stringify(item)}
-            aria-label={item.label}
-            aria-expanded={flyout?.item.id === item.id}
-            aria-controls={flyout?.item.id === item.id ? 'pfs-sidebar-flyout' : undefined}
-            onPointerEnter={(event) => { if (event.pointerType === 'mouse') showFlyout(item, event.currentTarget); }}
-            onPointerLeave={(event) => { if (event.pointerType === 'mouse') closeFlyoutSoon(); }}
-            onFocus={(event) => showFlyout(item, event.currentTarget)}
-            onBlur={(event) => { if (!flyoutRef.current?.contains(event.relatedTarget)) closeFlyoutSoon(); }}
             onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
+                    if (item.id === 'search') {
+                        openSearch();
+                        return;
+                    }
                     showFlyout(item, event.currentTarget);
                     window.requestAnimationFrame(() => flyoutRef.current?.querySelector('a, button')?.focus());
                 }
             }}
             onClick={(event) => onTouchActionClick(event, item)}
         >
-            <span className="pfs-sidebar-icon"><Icon name={item.icon} /></span>
-            {activeItem?.id === item.id && <span className="pfs-sidebar-current-dot" aria-hidden="true" />}
-        </button>
-    );
+            {contents}
+        </button>;
+    };
 
     const renderRouteLink = (item) => {
         const active = activeItem?.href === item.href;
@@ -313,7 +368,7 @@ export default function FinanceSidebar({ open, setOpen, user, initials }) {
             onPointerLeave={(event) => { if (event.pointerType === 'mouse') resetDock(); }}
             onPointerDown={startTouchGesture}
             onPointerUp={endTouchGesture}
-            onPointerCancel={endTouchGesture}
+            onPointerCancel={cancelTouchGesture}
         >
             <div className="pfs-sidebar-main" ref={mainRef}>
                 <header className="pfs-sidebar-header">
