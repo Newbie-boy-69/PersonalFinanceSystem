@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { router } from '@inertiajs/react';
 import { useTheme } from '../../Components/ThemeProvider';
@@ -175,7 +175,7 @@ export default function Index({
         return () => { chart.destroy(); if (trendChartRef.current === chart) trendChartRef.current = null; };
     }, [month, transactions]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const text = themeToken('--color-text', resolvedTheme === 'dark' ? '#edf3f5' : '#24313a');
         const muted = themeToken('--color-muted', resolvedTheme === 'dark' ? '#bac7cd' : '#596873');
         const surface = themeToken('--color-surface', resolvedTheme === 'dark' ? '#202b33' : '#ffffff');

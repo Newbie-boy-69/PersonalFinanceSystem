@@ -291,10 +291,8 @@ body { background:var(--finance-bg); color:var(--finance-ink); }
 .dark .pfs-welcome-page [class~="border-slate-100"],.dark .pfs-welcome-page [class~="border-slate-200"],.dark .pfs-welcome-page [class~="border-slate-200/80"] { border-color:var(--color-border) !important; }
 .dark .pfs-welcome-page input { color:var(--color-text); background:var(--color-surface); border-color:var(--color-border); }
 .dark .pfs-welcome-page input::placeholder { color:var(--color-muted); }
-@media(prefers-reduced-motion:no-preference) {
-    body,.pfs-sidebar,.pfs-sidebar-main,.pfs-sidebar-toggle,.pfs-sidebar-action,.pfs-sidebar-link,.pfs-sidebar-flyout,.finance-topbar,.finance-footer { transition:background-color .2s ease,color .2s ease,border-color .2s ease; }
-}
-@media(prefers-reduced-motion:reduce) {
-    body,.pfs-sidebar,.pfs-sidebar-main,.pfs-sidebar-toggle,.pfs-sidebar-action,.pfs-sidebar-link,.pfs-sidebar-flyout,.finance-topbar,.finance-footer { transition-duration:.01ms !important; }
-}
 .pfs-sidebar-action.is-theme-action { min-height:44px; }
+
+::view-transition-old(root),::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+::view-transition-old(root) { z-index:1; }
+::view-transition-new(root) { z-index:2; }

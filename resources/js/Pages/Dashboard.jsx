@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { usePage } from '@inertiajs/react';
 import { buildCashFlowSeries, cashFlowChartHoverEvents, getSelectedCashFlowIndex } from '../lib/cashFlow';
@@ -74,7 +74,7 @@ function CashFlowChart({ transactions }) {
         };
     }, [series, view]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const chart = chartRef.current;
         if (!chart) return;
         const active = chart.getActiveElements();

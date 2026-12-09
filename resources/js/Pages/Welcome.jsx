@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useForm, Link, usePage } from '@inertiajs/react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { useTheme } from '../Components/ThemeProvider';
 
@@ -311,7 +311,7 @@ function SampleIncomeExpenseChart({ reduced }) {
         };
     }, [reduced]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const chart = chartRef.current;
         if (!chart) return;
         const active = chart.getActiveElements();
