@@ -1,4 +1,10 @@
 import { useForm } from '@inertiajs/react';
+import Badge from '../../Components/Badge';
+import Button from '../../Components/Button';
+import Card from '../../Components/Card';
+import EmptyState from '../../Components/EmptyState';
+import Input from '../../Components/Input';
+import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
 
 function SavingsGoalCard({ goal, formatCurrency }) {
@@ -9,7 +15,9 @@ function SavingsGoalCard({ goal, formatCurrency }) {
     const isCompleted =
         Number(goal.current_amount) >= Number(goal.target_amount);
 
-    const progress = Math.min(100, Math.max(0, Number(goal.progress) || 0));
+    const progress = isCompleted
+        ? 100
+        : Math.min(100, Math.max(0, Number(goal.progress) || 0));
 
     const handleAddSavings = (e) => {
         e.preventDefault();
@@ -19,84 +27,106 @@ function SavingsGoalCard({ goal, formatCurrency }) {
         });
     };
 
-    return (
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <h2 className="text-xl font-bold mb-2">{goal.name}</h2>
+    const amountInputId = `goal-${goal.id}-savings-amount`;
 
-            <p className="text-gray-500 mb-6">
+    return (
+        <Card as="article" className="flex h-full flex-col">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                <h2
+                    id={`goal-${goal.id}-title`}
+                    className="min-w-0 break-words text-xl font-bold text-slate-900"
+                >
+                    {goal.name}
+                </h2>
+                <Badge variant={isCompleted ? 'success' : 'primary'}>
+                    {isCompleted ? 'Completed' : 'In progress'}
+                </Badge>
+            </div>
+
+            <p className="mb-6 break-words text-sm leading-6 text-slate-500">
                 {goal.description || 'No description provided.'}
             </p>
 
-            <div className="mb-4">
-                <p className="text-gray-500 text-sm">Current Savings</p>
-                <h2 className="text-2xl font-bold text-blue-600">
-                    {formatCurrency(goal.current_amount)}
-                </h2>
-            </div>
+            <dl className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0 rounded-xl bg-slate-50 p-4">
+                    <dt className="text-sm font-medium text-slate-500">
+                        Current savings
+                    </dt>
+                    <dd className="mt-1 break-words text-xl font-bold text-emerald-700">
+                        {formatCurrency(goal.current_amount)}
+                    </dd>
+                </div>
+                <div className="min-w-0 rounded-xl bg-slate-50 p-4">
+                    <dt className="text-sm font-medium text-slate-500">
+                        Target amount
+                    </dt>
+                    <dd className="mt-1 break-words text-lg font-semibold text-slate-900">
+                        {formatCurrency(goal.target_amount)}
+                    </dd>
+                </div>
+            </dl>
 
-            <div className="flex justify-between gap-2 mb-2 text-sm">
-                <span>
-                    Target: {formatCurrency(goal.target_amount)}
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="font-medium text-slate-700">Progress</span>
+                <span className="font-semibold tabular-nums text-slate-900">
+                    {progress.toFixed(1)}%
                 </span>
-                <strong>{progress.toFixed(1)}%</strong>
             </div>
-
-            <div className="bg-slate-200 h-3 rounded-full overflow-hidden mb-5">
+            <div
+                role="progressbar"
+                aria-label={`Progress toward ${goal.name}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+                className="mb-5 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-theme-border"
+            >
                 <div
-                    className="bg-blue-600 h-full rounded-full transition-all"
-                    style={{ width: `${progress}%` }}
+                    aria-hidden="true"
+                    className="block h-full rounded-full transition-[width] duration-300"
+                    style={{
+                        width: `${progress}%`,
+                        backgroundColor: 'var(--theme-success, #059669)',
+                    }}
                 />
             </div>
 
-            <p className="mb-4 text-sm">
-                <strong>Deadline:</strong> {goal.deadline || 'No deadline'}
+            <p className="mb-5 text-sm text-slate-600">
+                <span className="font-semibold text-slate-700">Deadline:</span>{' '}
+                {goal.deadline || 'No deadline'}
             </p>
 
             {isCompleted ? (
-                <p className="text-green-600 font-bold">
-                    Goal Completed!
+                <p className="mt-auto rounded-xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-800">
+                    Goal completed. You reached your target.
                 </p>
             ) : (
-                <>
-                    <p className="text-gray-500 text-sm mb-4">
-                        Keep saving! You're making progress.
+                <div className="mt-auto border-t border-slate-200 pt-5">
+                    <p className="mb-4 text-sm text-slate-500">
+                        Keep saving! You&apos;re making progress.
                     </p>
 
-                    <hr className="border-gray-200 mb-4" />
-
-                    <form onSubmit={handleAddSavings}>
-                        <label className="block font-medium mb-2">
-                            Add Savings (₱)
-                        </label>
-
-                        <input
+                    <form onSubmit={handleAddSavings} className="space-y-4">
+                        <Input
+                            id={amountInputId}
+                            name="amount"
+                            label="Add savings (₱)"
                             type="number"
-                            step="0.01"
-                            min="0.01"
                             value={data.amount}
                             onChange={(e) => setData('amount', e.target.value)}
+                            error={errors.amount}
                             placeholder="Enter amount"
+                            min="0.01"
+                            step="0.01"
                             required
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2"
                         />
 
-                        {errors.amount && (
-                            <p className="text-red-600 text-sm mb-2">
-                                {errors.amount}
-                            </p>
-                        )}
-
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                        >
+                        <Button type="submit" loading={processing}>
                             {processing ? 'Adding...' : '+ Add Savings'}
-                        </button>
+                        </Button>
                     </form>
-                </>
+                </div>
             )}
-        </div>
+        </Card>
     );
 }
 
@@ -125,138 +155,140 @@ export default function Index({ goals }) {
 
     return (
         <AppLayout>
-            <div>
-                <h1 className="text-3xl font-bold mb-2">Savings Goals</h1>
-                <p className="text-gray-500 mb-8">
-                    Set your financial goals and track your savings progress.
-                </p>
+            <div className="space-y-8">
+                <PageHeader
+                    title="Savings Goals"
+                    description="Set financial goals and track your savings progress over time."
+                />
 
-                <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm mb-8">
-                    <h2 className="text-xl font-bold mb-2">
-                        Create New Savings Goal
-                    </h2>
+                <Card as="section">
+                    <Card.Header
+                        title="Create a savings goal"
+                        subtitle="Define a target and make a plan to reach it."
+                    />
 
-                    <p className="text-gray-500 mb-6">
-                        Define a savings target and work toward achieving it.
-                    </p>
+                    <form
+                        onSubmit={handleSubmit}
+                        className="grid grid-cols-1 gap-5 md:grid-cols-2"
+                    >
+                        <Input
+                            id="savings-goal-name"
+                            name="name"
+                            label="Goal name"
+                            value={data.name}
+                            onChange={(e) => setData('name', e.target.value)}
+                            error={errors.name}
+                            placeholder="e.g. Emergency fund"
+                            required
+                        />
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label className="block font-medium mb-2">
-                                Goal Name
-                            </label>
-                            <input
-                                type="text"
-                                value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
-                                placeholder="e.g. Emergency Fund"
-                                required
-                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                            />
-                            {errors.name && (
-                                <p className="text-red-600 text-sm mt-1">
-                                    {errors.name}
-                                </p>
-                            )}
-                        </div>
+                        <Input
+                            id="savings-goal-target-amount"
+                            name="target_amount"
+                            label="Target amount (₱)"
+                            type="number"
+                            value={data.target_amount}
+                            onChange={(e) =>
+                                setData('target_amount', e.target.value)
+                            }
+                            error={errors.target_amount}
+                            placeholder="Enter target amount"
+                            min="0.01"
+                            step="0.01"
+                            required
+                        />
 
-                        <div>
-                            <label className="block font-medium mb-2">
-                                Target Amount (₱)
-                            </label>
-                            <input
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                value={data.target_amount}
-                                onChange={(e) => setData('target_amount', e.target.value)}
-                                placeholder="Enter target amount"
-                                required
-                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                            />
-                            {errors.target_amount && (
-                                <p className="text-red-600 text-sm mt-1">
-                                    {errors.target_amount}
-                                </p>
-                            )}
-                        </div>
+                        <Input
+                            id="savings-goal-deadline"
+                            name="deadline"
+                            label="Target deadline"
+                            type="date"
+                            value={data.deadline}
+                            onChange={(e) => setData('deadline', e.target.value)}
+                            error={errors.deadline}
+                        />
 
-                        <div>
-                            <label className="block font-medium mb-2">
-                                Target Deadline
-                            </label>
-                            <input
-                                type="date"
-                                value={data.deadline}
-                                onChange={(e) => setData('deadline', e.target.value)}
-                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                            />
-                            {errors.deadline && (
-                                <p className="text-red-600 text-sm mt-1">
-                                    {errors.deadline}
-                                </p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="block font-medium mb-2">
+                        <div className="space-y-1.5 md:col-span-2">
+                            <label
+                                htmlFor="savings-goal-description"
+                                className="block text-sm font-semibold text-slate-700"
+                            >
                                 Description
                             </label>
                             <textarea
-                                rows="3"
+                                id="savings-goal-description"
+                                name="description"
+                                rows={3}
                                 value={data.description}
-                                onChange={(e) => setData('description', e.target.value)}
-                                placeholder="Describe your savings goal..."
-                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                onChange={(e) =>
+                                    setData('description', e.target.value)
+                                }
+                                placeholder="Describe what you are saving for..."
+                                aria-invalid={errors.description ? 'true' : 'false'}
+                                aria-describedby={
+                                    errors.description
+                                        ? 'savings-goal-description-error'
+                                        : undefined
+                                }
+                                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition-colors placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-0 ${
+                                    errors.description
+                                        ? 'border-rose-300 focus:border-rose-600 focus:ring-rose-100'
+                                        : 'border-slate-300 focus:border-teal-700 focus:ring-teal-100'
+                                }`}
                             />
                             {errors.description && (
-                                <p className="text-red-600 text-sm mt-1">
+                                <p
+                                    id="savings-goal-description-error"
+                                    className="text-xs font-medium text-rose-600"
+                                    role="alert"
+                                >
                                     {errors.description}
                                 </p>
                             )}
                         </div>
 
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                        >
-                            {processing ? 'Creating...' : '+ Create Savings Goal'}
-                        </button>
+                        <div className="md:col-span-2">
+                            <Button type="submit" loading={processing}>
+                                {processing
+                                    ? 'Creating...'
+                                    : '+ Create Savings Goal'}
+                            </Button>
+                        </div>
                     </form>
-                </div>
+                </Card>
 
-                <div className="mb-5">
-                    <h2 className="text-2xl font-bold mb-2">
-                        Your Savings Goals
-                    </h2>
-                    <p className="text-gray-500">
-                        Monitor your progress and add savings to your goals.
-                    </p>
-                </div>
-
-                {goals.length === 0 ? (
-                    <div className="bg-white border border-gray-200 rounded-xl p-6">
-                        <p className="text-gray-500">
-                            No savings goals created yet.
+                <section aria-labelledby="savings-goals-list-heading">
+                    <div className="mb-5">
+                        <h2
+                            id="savings-goals-list-heading"
+                            className="text-xl font-bold text-slate-900 sm:text-2xl"
+                        >
+                            Your savings goals
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-500">
+                            Monitor your progress and add savings to each goal.
                         </p>
                     </div>
-                ) : (
-                    <div
-    className="grid gap-6"
-    style={{
-        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-    }}
->
-                        {goals.map((goal) => (
-                            <SavingsGoalCard
-                                key={goal.id}
-                                goal={goal}
-                                formatCurrency={formatCurrency}
+
+                    {goals.length === 0 ? (
+                        <Card>
+                            <EmptyState
+                                title="No savings goals yet"
+                                description="Create a goal above to start tracking what you are saving for."
                             />
-                        ))}
-                    </div>
-                )}
+                        </Card>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
+                            {goals.map((goal) => (
+                                <SavingsGoalCard
+                                    key={goal.id}
+                                    goal={goal}
+                                    formatCurrency={formatCurrency}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </section>
             </div>
         </AppLayout>
     );

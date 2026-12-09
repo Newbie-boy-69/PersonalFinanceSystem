@@ -118,7 +118,4 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])
         ->name('reports.index');
 
-    // Logout
-    Route::post('/logout', [AuthController::class, 'logout'])
-        ->name('logout');
 });

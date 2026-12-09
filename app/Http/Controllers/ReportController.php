@@ -11,7 +11,11 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        $month = $request->input('month', now()->format('Y-m'));
+        $validated = $request->validate([
+            'month' => ['sometimes', 'required', 'date_format:Y-m'],
+        ]);
+
+        $month = $validated['month'] ?? now()->format('Y-m');
 
         $startDate = \Carbon\Carbon::createFromFormat('Y-m', $month)
             ->startOfMonth();

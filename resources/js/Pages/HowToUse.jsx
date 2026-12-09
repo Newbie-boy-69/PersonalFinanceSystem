@@ -1,3 +1,6 @@
+import Badge from '../Components/Badge';
+import Card from '../Components/Card';
+import PageHeader from '../Components/PageHeader';
 import AppLayout from '../Layouts/AppLayout';
 
 const sections = [
@@ -84,76 +87,107 @@ const sections = [
     },
 ];
 
+function GuideIcon() {
+    return (
+        <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-theme-brand dark:border-theme-success/30 dark:bg-theme-success/10"
+            aria-hidden="true"
+        >
+            <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                <path d="M5 4.75h9.5A2.5 2.5 0 0 1 17 7.25v12H7.5A2.5 2.5 0 0 0 5 21.75v-17Z" />
+                <path d="M5 18.75a2.5 2.5 0 0 1 2.5-2.5H17" />
+                <path d="M9 9h4M9 12h5" />
+            </svg>
+        </span>
+    );
+}
+
 export default function HowToUse() {
     return (
         <AppLayout>
-            <div>
-                <h1 className="text-3xl font-bold mb-2">
-                    How to Use the System
-                </h1>
+            <div className="mx-auto max-w-6xl space-y-6">
+                <PageHeader
+                    title="How to Use the System"
+                    description="A simple guide to help you manage your income, expenses, budgets, and savings."
+                    badge={<Badge variant="primary">User guide</Badge>}
+                />
 
-                <p className="text-gray-500 mb-8">
-                    A simple guide to help you manage your income, expenses,
-                    budgets, and savings.
-                </p>
-
-                <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm mb-6">
-                    <h2 className="text-xl font-bold">
-                        Welcome to Personal Finance System!
-                    </h2>
-                    <p className="text-gray-500 mt-3 leading-7">
+                <Card as="section" className="border-emerald-200/80 dark:border-theme-success/30">
+                    <Card.Header
+                        title="Welcome to Personal Finance System!"
+                        action={<GuideIcon />}
+                    />
+                    <p className="max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
                         This system helps you record your financial transactions,
                         organize your expenses, set budgets, monitor your savings,
                         and review your financial activities.
                     </p>
+                </Card>
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    {sections.map((section) => (
+                        <Card
+                            as="section"
+                            key={section.title}
+                            className="h-full min-w-0"
+                        >
+                            <Card.Header
+                                title={section.title}
+                                subtitle={section.description}
+                                action={<GuideIcon />}
+                                className="mb-4"
+                            />
+
+                            {section.items && (
+                                section.ordered ? (
+                                    <ol className="mt-4 list-outside list-decimal space-y-2 pl-5 text-sm leading-7 text-slate-600 marker:font-semibold marker:text-theme-brand sm:text-base">
+                                        {section.items.map((item) => (
+                                            <li key={item} className="pl-1">
+                                                {item}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                ) : (
+                                    <ul className="mt-4 list-outside list-disc space-y-2 pl-5 text-sm leading-7 text-slate-600 marker:text-theme-brand sm:text-base">
+                                        {section.items.map((item) => (
+                                            <li key={item} className="pl-1">
+                                                {item}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )
+                            )}
+
+                            {section.note && (
+                                <p className="mt-5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm leading-6 text-emerald-800 dark:border-theme-success/30 dark:bg-theme-success/10 dark:text-theme-success">
+                                    {section.note}
+                                </p>
+                            )}
+                        </Card>
+                    ))}
                 </div>
 
-                {sections.map((section) => (
-                    <div
-                        key={section.title}
-                        className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm mb-6"
-                    >
-                        <h2 className="text-xl font-bold">
-                            {section.title}
-                        </h2>
-
-                        <p className="text-gray-500 mt-3 leading-7">
-                            {section.description}
-                        </p>
-
-                        {section.items && (
-                            <ol
-                                className={`mt-4 ml-6 space-y-2 text-gray-600 leading-7 ${
-                                    section.ordered ? 'list-decimal' : 'list-disc'
-                                }`}
-                            >
-                                {section.items.map((item) => (
-                                    <li key={item}>{item}</li>
-                                ))}
-                            </ol>
-                        )}
-
-                        {section.note && (
-                            <p className="text-gray-500 mt-4 leading-7">
-                                {section.note}
-                            </p>
-                        )}
-                    </div>
-                ))}
-
-                <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm mb-6">
-                    <h2 className="text-xl font-bold">
-                        Important Reminders
-                    </h2>
-
-                    <ul className="list-disc ml-6 mt-4 space-y-2 text-gray-600 leading-7">
+                <Card as="section">
+                    <Card.Header
+                        title="Important Reminders"
+                        action={<GuideIcon />}
+                    />
+                    <ul className="list-outside list-disc space-y-2 pl-5 text-sm leading-7 text-slate-600 marker:text-theme-brand sm:text-base">
                         <li>Create your categories before recording transactions.</li>
                         <li>Use the correct transaction type and category.</li>
                         <li>Enter accurate amounts and transaction dates.</li>
                         <li>Regularly update your savings progress.</li>
                         <li>Review your reports to monitor your spending habits.</li>
                     </ul>
-                </div>
+                </Card>
             </div>
         </AppLayout>
     );

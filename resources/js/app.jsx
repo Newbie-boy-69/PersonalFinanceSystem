@@ -1,6 +1,7 @@
 
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
+import { ThemeProvider } from './Components/ThemeProvider';
 
 createInertiaApp({
     resolve: async (name) => {
@@ -16,9 +17,9 @@ createInertiaApp({
 
     setup({ el, App, props }) {
         if (el.dataset.serverRendered === 'true') {
-            hydrateRoot(el, <App {...props} />);
+            hydrateRoot(el, <ThemeProvider><App {...props} /></ThemeProvider>);
         } else {
-            createRoot(el).render(<App {...props} />);
+            createRoot(el).render(<ThemeProvider><App {...props} /></ThemeProvider>);
         }
     },
 });

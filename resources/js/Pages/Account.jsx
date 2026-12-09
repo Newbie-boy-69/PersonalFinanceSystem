@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
+import ThemeToggle from '../Components/ThemeToggle';
 
 const inputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100';
 
@@ -11,8 +12,19 @@ export default function Account() {
     const { data, setData, post, delete: destroy, processing, errors, recentlySuccessful } = useForm({
         name: user?.name || '', email: user?.email || '', profile_photo: null, current_password: '', password: '', password_confirmation: '', _method: 'put',
     });
-    const photoPreview = data.profile_photo ? URL.createObjectURL(data.profile_photo) : user?.profile_photo_url;
+    const [photoPreview, setPhotoPreview] = useState(user?.profile_photo_url);
     const [clientPhotoError, setClientPhotoError] = useState('');
+    useEffect(() => {
+        if (!data.profile_photo) {
+            setPhotoPreview(user?.profile_photo_url);
+            return undefined;
+        }
+
+        const objectUrl = URL.createObjectURL(data.profile_photo);
+        setPhotoPreview(objectUrl);
+
+        return () => URL.revokeObjectURL(objectUrl);
+    }, [data.profile_photo, user?.profile_photo_url]);
     // Laravel/PHP reliably parses multipart uploads via POST with method spoofing.
     const submitWithMethodSpoofing = (e) => { e.preventDefault(); setClientPhotoError(''); post('/account', { forceFormData: true, onSuccess: () => { setData('profile_photo', null); setData('current_password',''); setData('password',''); setData('password_confirmation',''); if (fileRef.current) fileRef.current.value = ''; } }); };
     const errorText = (field) => errors[field] ? <span className="mt-1 block text-sm font-normal text-red-600">{errors[field]}</span> : null;
@@ -20,6 +32,11 @@ export default function Account() {
     return <AppLayout>
       <div className="mx-auto max-w-4xl space-y-6">
         <div><h1 className="text-3xl font-bold tracking-tight text-slate-900">Account Settings</h1><p className="mt-2 text-slate-500">Manage your profile and security information.</p></div>
+        <section aria-labelledby="appearance-heading" aria-describedby="appearance-description" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <h2 id="appearance-heading" className="text-lg font-semibold text-slate-900">Appearance</h2>
+          <p id="appearance-description" className="mt-1 text-sm text-slate-500">Choose Light, Dark, or follow your device setting.</p>
+          <ThemeToggle className="mt-4 flex-wrap" />
+        </section>
         {flash?.success && <div className="rounded-xl bg-emerald-50 p-4 text-emerald-700">{flash.success}</div>}
         <form onSubmit={submitWithMethodSpoofing} className="space-y-6">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
